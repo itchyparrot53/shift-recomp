@@ -28,7 +28,7 @@ game's own title update 3.
   <p><sub>The app, from the first start to Play.</sub></p>
 </div>
 
-https://github.com/user-attachments/assets/b03e54f7-105b-41a2-9e39-b86da0b91786
+https://github.com/user-attachments/assets/8cda6d90-e4bf-403b-8419-05c5e81f2d3e
 
 <div align="center">
   <p><sub>A race on an AYN Thor, on Low quality.</sub></p>
