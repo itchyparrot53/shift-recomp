@@ -1,0 +1,36 @@
+ctr_as_local = true
+xer_as_local = true
+reserved_as_local = true
+cr_as_local = true
+non_argument_as_local = true
+non_volatile_as_local = true
+forward_stack_stores = true
+
+[project]
+name = "shift"
+sdk_version = "0.16.1"
+game_root = "assets"
+hook_sources = ["src"]
+
+[entrypoint]
+file_path = "assets/default.xex"
+out_directory_path = "generated/default"
+includes = []
+setjmp_address = 0x82d40600
+longjmp_address = 0x82d401c0
+
+[entrypoint.analysis]
+exception_handler_funcs = [0x8308ffbc, 0x82d49410]
+
+[entrypoint.functions]
+0x82311c50 = { size = 0x10 }
+0x82311c60 = {}
+0x82700c30 = { size = 0x4 }
+0x82aad328 = { share_registers = true }
+
+[entrypoint.shim]
+ConvertThreadToFiber = 0x82700a10
+ConvertFiberToThread = 0x82700aa0
+CreateFiber = 0x82700af0
+DeleteFiber = 0x82700bd0
+SwitchToFiber = 0x82700c30
