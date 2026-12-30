@@ -512,8 +512,11 @@ figcaption {
   font-weight: 600;
 }
 .tour img,
+.tour video,
 .shot img {
+  display: block;
   width: 100%;
+  height: auto;
   border: 1px solid var(--line);
   box-shadow: 0 40px 90px -40px #000;
 }
@@ -785,6 +788,7 @@ details p {
 .peek,
 .drop,
 .tour img,
+.tour video,
 .shot img {
   border-radius: 10px;
 }
@@ -1114,6 +1118,7 @@ code {
   box-shadow: 0 0 0 3px var(--gate);
 }
 .tour img,
+.tour video,
 .shot img {
   border: 8px solid var(--gate);
   border-radius: 26px;
