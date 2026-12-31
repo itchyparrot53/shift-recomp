@@ -96,9 +96,10 @@ REX_MIDASM_HOOK(GaugeChanged, (u32 picture, PPCRegister& changed)) {
 }
 REX_MIDASM_AT(GaugeChanged, 0x82F98BE4, after, r11, r10);
 
-// The blur at speed and the hot air behind a standing car keep a copy of the picture in one and the same texture. The hot air
-// fills it from the 3D picture, the blur from the output. With a smaller 3D picture they need different sizes, so the texture
-// is made as large as the output (BlurCopySize) and called as large as the 3D picture, except while the blur is drawn.
+// The hot air behind a standing car, the blur at speed and the filters over the whole picture (the grey one after a crash) keep a
+// copy of the picture in one and the same texture. The hot air fills it from the 3D picture, the others from the output. With a
+// smaller 3D picture they need different sizes, so the texture is made as large as the output (BlurCopySize) and called as large
+// as the 3D picture, except while one of the others is drawn.
 namespace {
 
 u32 g_shared_copy = 0;  // The renderer's object for it, whose texture (+72) has its size at +36: width and height, less one.
@@ -108,6 +109,13 @@ void SetSharedCopySize(u8* base, bool as_output) {
   const u32 layout = REX_LOAD_U32(REX_LOAD_U32(kRenderer) + 1020) + (as_output ? 0 : 92);
   const u32 texture = REX_LOAD_U32(g_shared_copy + 72);
   if (texture != 0) REX_STORE_U32(texture + 36, (REX_LOAD_U32(layout) - 1) | (REX_LOAD_U32(layout + 4) - 1) << 13);
+}
+
+/** Calls a function of the game that fills the shared copy from the output. */
+void DrawFromOutput(PPCFunc* draw, PPCContext& ctx, u8* base) {
+  SetSharedCopySize(base, true);
+  draw(ctx, base);
+  SetSharedCopySize(base, false);
 }
 
 }  // namespace
@@ -122,13 +130,19 @@ REX_MIDASM_AT(SharedCopyMade, 0x82668C04, after, r3, r26, r26);
 REX_EXTERN(__imp__sub_82664F68);
 REX_HOOK_RAW(sub_82664F68) {
   if (g_race_blur.value.load(std::memory_order_relaxed) != 0) {
-    SetSharedCopySize(base, true);
-    __imp__sub_82664F68(ctx, base);
-    SetSharedCopySize(base, false);
+    DrawFromOutput(__imp__sub_82664F68, ctx, base);
   } else {
     ctx.r3.u64 = 0;
   }
 }
+
+// The filters of PostProcessingFilters.xml over the whole picture: at the end of a frame, and where the game asks for them.
+REX_EXTERN(__imp__sub_826678D0);
+REX_HOOK_RAW(sub_826678D0) { DrawFromOutput(__imp__sub_826678D0, ctx, base); }
+REX_EXTERN(__imp__sub_82667818);
+REX_HOOK_RAW(sub_82667818) { DrawFromOutput(__imp__sub_82667818, ctx, base); }
+REX_EXTERN(__imp__sub_826679A8);
+REX_HOOK_RAW(sub_826679A8) { DrawFromOutput(__imp__sub_826679A8, ctx, base); }
 
 // The blur by distance, with the same answer.
 REX_EXTERN(__imp__sub_826A41A8);

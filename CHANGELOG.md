@@ -1,5 +1,14 @@
 # Changes
 
+## 0.2.3
+
+A bug fix for 0.2.2. Your device builds the game again once after this update, which takes about 5 minutes on an AYN Thor. Your saves stay.
+
+- **Fixed: a doubled picture when you crash.** When you hit something, the game turns the picture grey and shakes it for a moment. In 0.2.2 a second, larger copy of the whole picture lay over it, with the speed and lap times in it too
+- It only happened with Extra speed on Most, which Low uses. If you play with Some, More or Off, crashes already looked right
+- **The cause was ours, not your device or your graphics driver.** Most draws the race a little smaller to gain speed, and the effect after a crash still read that picture at the wrong size
+- Nothing else has changed. Your settings stay as they are
+
 ## 0.2.2
 
 Your device builds the game again once after this update, which takes about 5 minutes on an AYN Thor. Your saves stay.
