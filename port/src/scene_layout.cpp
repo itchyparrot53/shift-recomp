@@ -12,12 +12,11 @@
 #include <rex/ppc/hook.h>
 
 #include "generated/default/shift_funcs.h"
+#include "savings.h"
 
 namespace {
 
 constexpr u32 kScene = 0x820392CC;
-constexpr u32 kWidth = 1280;
-constexpr u32 kHeight = 720;
 
 int EnvNumber(const char* name, int fallback) {
   const char* text = std::getenv(name);
@@ -29,13 +28,14 @@ u32 PatchLayout(int samples) {
   if (samples != 0 && samples != 2) return 0;  // 4 is the game's own layout.
   rex::kernel::GuestMemory* memory = REX_GUEST_MEMORY();
   if (!memory) return 0;
-  const u32 pitch_tiles = (kWidth * (samples == 4 ? 2 : 1) + 79) / 80;
+  const u32 height = u32(shift::SceneHeight()), width = height * 16 / 9;
+  const u32 pitch_tiles = (width * (samples == 4 ? 2 : 1) + 79) / 80;
   const u32 max_height = 1024 / pitch_tiles * 16 / (samples ? 2 : 1);
-  const u32 strip_count = (kHeight + max_height - 1) / max_height;
-  const u32 strip_height = ((kHeight + strip_count - 1) / strip_count + 31) & ~31u;
-  std::vector<u32> words = {kWidth, kHeight, u32(samples / 2), 0, strip_count};
-  for (u32 top = 0; top < kHeight; top += strip_height) {
-    words.insert(words.end(), {0, top, kWidth, std::min(top + strip_height, kHeight)});
+  const u32 strip_count = (height + max_height - 1) / max_height;
+  const u32 strip_height = ((height + strip_count - 1) / strip_count + 31) & ~31u;
+  std::vector<u32> words = {width, height, u32(samples / 2), 0, strip_count};
+  for (u32 top = 0; top < height; top += strip_height) {
+    words.insert(words.end(), {0, top, width, std::min(top + strip_height, height)});
   }
   if (!memory->Protect(kScene, u32(words.size() * 4), rex::kernel::GuestProtect::kReadWrite)) return 0;
   for (size_t i = 0; i < words.size(); ++i) {

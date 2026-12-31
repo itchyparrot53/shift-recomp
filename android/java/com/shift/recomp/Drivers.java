@@ -1,6 +1,12 @@
 package com.shift.recomp;
 
 import android.content.Context;
+import android.opengl.EGL14;
+import android.opengl.EGLConfig;
+import android.opengl.EGLContext;
+import android.opengl.EGLDisplay;
+import android.opengl.EGLSurface;
+import android.opengl.GLES20;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -50,18 +56,22 @@ final class Drivers {
     private static final String PURPLE = "https://github.com/MrPurple666/purple-turnip/releases/download/";
     private static final String STEVEN = "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/";
     // Measured on an AYN Thor (Adreno 740, Android 13): the built-in driver turns races white, R2 and R4 draw them right at 30 frames a second.
-    // R2 has been played with most. The others weren't tried yet.
+    // R2 has been played with most. The others weren't tried yet. Chip.java says which one is offered first.
     static final Offer[] OFFERS = {
-        new Offer("stevenmxz-27-r4", "StevenMXZ Turnip v27.0.0-R4",
+        new Offer(Chip.R4, "StevenMXZ Turnip v27.0.0-R4",
                 "A newer version from the same maker. The game looks right with it on an AYN Thor too, and runs "
                         + "just as fast.",
                 STEVEN + "v27-r4/Turnip_v27.0.0-R4.zip",
                 "d4405b137f5938ee5de11f70a718bd81786d1607420e205d62ad35d63ea4aed6", 30),
-        new Offer("stevenmxz-27-r2", "StevenMXZ Turnip v27.0.0-R2",
-                "The best choice for this game on an AYN Thor. Races look right and run at a steady 30 frames a "
-                        + "second.",
+        new Offer(Chip.R2, "StevenMXZ Turnip v27.0.0-R2",
+                "The best choice for this game on an AYN Thor. Races look right with it.",
                 STEVEN + "v39/Turnip_v27.0.0-R2.zip",
                 "8d30be022582d0c03b1918c019540491d00439e14e9e5e1359fe0bb19004f781", 30),
+        // Its checksum is the one that GitHub gives. Shift 2 loaded it on the Thor, with stripes in the picture; this game never ran with it.
+        new Offer(Chip.R3, "StevenMXZ Turnip v27.0.0-R3",
+                "For older chips, the Adreno 6xx. It stopped crashes on them in another game. Not tested with this game yet.",
+                STEVEN + "v40/Turnip_v27.0.0-R3.zip",
+                "3a3da776b614550fe8822363bfe7bacca8bc22a5e743d221c196333a54a07add", 30),
         new Offer("mrpurple-t31v2", "MrPurple Turnip T31v2",
                 "MrPurple's newest. Not tested with this game yet.",
                 PURPLE + "vturnip_mrpurple_T31v2-toasted.adpkg/turnip_mrpurple_T31v2-toasted.adpkg.zip",
@@ -72,12 +82,6 @@ final class Drivers {
                 PURPLE + "vturnip_mrpurple_T31-toasted.adpkg/turnip_mrpurple_T31v1-toasted.adpkg.zip",
                 "2e7734b8515d012e6ebc5d74d4ca72e9daaf1b6791a4e062c0cba62dc113a755", 36),
     };
-
-    /** The best driver for this game on an Adreno 740, as far as it was tried. SYSTEM is the phone's own. */
-    private static final String BEST = "stevenmxz-27-r2";
-    /** Why, for the player. */
-    static final String WHY = "With the built-in driver, races turned white on this kind of chip. The recommended driver fixes "
-            + "that.";
 
     private static final int MOST = 96 << 20;
 
@@ -222,25 +226,82 @@ final class Drivers {
         }
     }
 
-    /** Whether this is the driver to recommend on this device. Only the Adreno 740 was tried, so only its family gets a recommendation. */
-    static boolean isBest(String id) {
-        byte[] name = Prefs.readAll(new File("/sys/class/kgsl/kgsl-3d0/gpu_model"));
-        return id.equals(BEST) && name != null && new String(name, StandardCharsets.UTF_8).startsWith("Adreno7");
+    private static int chip = -1;
+
+    /** The number of this device's Adreno chip, or 0. The first call may take a moment. */
+    static synchronized int chip(Context context) {
+        if (chip < 0) {
+            boolean isForTests = (context.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+            byte[] test = isForTests ? Prefs.readAll(new File(context.getExternalFilesDir(null), "test-chip.txt")) : null;
+            byte[] name = Prefs.readAll(new File("/sys/class/kgsl/kgsl-3d0/gpu_model"));
+            chip = Chip.number(test != null ? new String(test, StandardCharsets.UTF_8) : name == null ? "" : new String(name, StandardCharsets.UTF_8));
+            if (chip == 0 && test == null) {
+                // Not every device lets apps read that file. OpenGL names the chip on all of them.
+                chip = Chip.number(openGlName());
+            }
+        }
+        return chip;
     }
 
-    /** The driver to download and use instead of the phone's own, or null when the phone's own is the best or nothing is known. */
-    static Offer recommended() {
-        for (Offer offer : OFFERS) {
-            if (isBest(offer.id) && android.os.Build.VERSION.SDK_INT >= offer.minSdk) {
+    private static String openGlName() {
+        EGLDisplay display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
+        int[] version = new int[2];
+        if (!EGL14.eglInitialize(display, version, 0, version, 1)) {
+            return "";
+        }
+        EGLConfig[] configs = new EGLConfig[1];
+        int[] count = new int[1];
+        int[] wanted = {EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT, EGL14.EGL_NONE};
+        if (!EGL14.eglChooseConfig(display, wanted, 0, configs, 0, 1, count, 0) || count[0] == 0) {
+            return "";
+        }
+        // The display is the whole process's, so it stays open. Only what is made here goes again.
+        EGLSurface surface = EGL14.eglCreatePbufferSurface(display, configs[0], new int[] {EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE}, 0);
+        EGLContext gl = EGL14.eglCreateContext(display, configs[0], EGL14.EGL_NO_CONTEXT, new int[] {EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE}, 0);
+        String name = null;
+        if (EGL14.eglMakeCurrent(display, surface, surface, gl)) {
+            name = GLES20.glGetString(GLES20.GL_RENDERER);
+            EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+        }
+        EGL14.eglDestroyContext(display, gl);
+        EGL14.eglDestroySurface(display, surface);
+        return name == null ? "" : name;
+    }
+
+    /** Whether this is the driver to try first on this device. */
+    static boolean isBest(Context context, String id) {
+        return !id.isEmpty() && id.equals(Chip.best(chip(context)));
+    }
+
+    /** What stands behind its name on a button. */
+    static String mark(Context context, String id) {
+        return !isBest(context, id) ? "" : Chip.isSure(chip(context)) ? " (recommended)" : " (try this first)";
+    }
+
+    /** The driver to try first instead of the phone's own, or null when nothing is known. */
+    static Offer recommended(Context context) {
+        for (Offer offer : offers(context)) {
+            if (isBest(context, offer.id)) {
                 return offer;
             }
         }
         return null;
     }
 
+    /** Those for this device, with the one to try first at the top. */
+    static List<Offer> offers(Context context) {
+        List<Offer> list = new ArrayList<>();
+        for (Offer offer : OFFERS) {
+            if (android.os.Build.VERSION.SDK_INT >= offer.minSdk && !Chip.isWrong(chip(context), offer.id)) {
+                list.add(isBest(context, offer.id) ? 0 : list.size(), offer);
+            }
+        }
+        return list;
+    }
+
     /** Whether this device can use another driver at all: the drivers are for Adreno chips. */
-    static boolean isPossible() {
-        return new File("/dev/kgsl-3d0").exists() || "qcom".equals(android.os.Build.HARDWARE)
+    static boolean isPossible(Context context) {
+        return chip(context) > 0 || new File("/dev/kgsl-3d0").exists() || "qcom".equals(android.os.Build.HARDWARE)
                 || android.os.Build.SOC_MANUFACTURER.toLowerCase(Locale.ROOT).startsWith("q");
     }
 }

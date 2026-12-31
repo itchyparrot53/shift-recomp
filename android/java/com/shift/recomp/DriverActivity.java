@@ -43,7 +43,7 @@ public final class DriverActivity extends Activity {
         scroll.addView(page);
         Ui.showPage(this, scroll);
         show();
-        Drivers.Offer best = Drivers.recommended();
+        Drivers.Offer best = Drivers.recommended(this);
         if (state == null && best != null && getIntent().getBooleanExtra(GET, false)) {
             isLeaving = true;
             get(best);
@@ -53,10 +53,8 @@ public final class DriverActivity extends Activity {
     private void show() {
         page.removeAllViews();
         page.addView(Ui.heading(this, "Graphics driver"));
-        Drivers.Offer best = Drivers.recommended();
-        boolean isKnown = best != null || Drivers.isBest(Drivers.SYSTEM);
         page.addView(Ui.text(this, "The graphics driver is the software that runs your device's graphics chip. "
-                + (isKnown ? Drivers.WHY : "A different one can be much faster, or worse, so try a race with each.")
+                + Chip.why(Drivers.chip(this))
                 + " Changes take effect the next time you start the game.", 14, Ui.TEXT), Ui.wide(this, 4));
         if (!notice.isEmpty()) {
             TextView view = Ui.text(this, notice, 14, Ui.WARNING);
@@ -74,17 +72,17 @@ public final class DriverActivity extends Activity {
             here.add(driver.id);
             addChoice(driver.id, driver.name);
         }
-        if (Drivers.isPossible()) {
+        if (Drivers.isPossible(this)) {
             boolean isTitled = false;
-            for (Drivers.Offer offer : Drivers.OFFERS) {
-                if (here.contains(offer.id) || android.os.Build.VERSION.SDK_INT < offer.minSdk) {
+            for (Drivers.Offer offer : Drivers.offers(this)) {
+                if (here.contains(offer.id)) {
                     continue;
                 }
                 if (!isTitled) {
                     page.addView(Ui.label(this, "Download from the maker (about 3 MB each)"), Ui.wide(this, 18));
                     isTitled = true;
                 }
-                page.addView(Ui.secondary(this, "Download " + offer.name + mark(offer.id), () -> get(offer)), Ui.wide(this, 8));
+                page.addView(Ui.secondary(this, "Download " + offer.name + Drivers.mark(this, offer.id), () -> get(offer)), Ui.wide(this, 8));
                 page.addView(Ui.text(this, offer.about, 13, Ui.QUIET), Ui.wide(this, 2));
             }
             page.addView(Ui.secondary(this, "Add a driver from a .zip file", this::pick), Ui.wide(this, 16));
@@ -111,13 +109,9 @@ public final class DriverActivity extends Activity {
         });
     }
 
-    private static String mark(String id) {
-        return Drivers.isBest(id) ? " (recommended)" : "";
-    }
-
     private Button addChoice(String id, String name) {
         boolean chosen = prefs.driver().equals(id);
-        Button button = Ui.secondary(this, (chosen ? "✓  " : "") + name + mark(id), () -> {
+        Button button = Ui.secondary(this, (chosen ? "✓  " : "") + name + Drivers.mark(this, id), () -> {
             prefs.setDriver(id);
             notice = "";
             show();

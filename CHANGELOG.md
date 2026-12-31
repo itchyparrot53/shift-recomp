@@ -1,5 +1,16 @@
 # Changes
 
+## 0.2.2
+
+Your device builds the game again once after this update, which takes about 5 minutes on an AYN Thor. Your saves stay.
+
+- **The game can now go past 30 frames per second.** Set Frame rate limit to 40 or 60. On an AYN Thor Max, a quick race on Low with five opponents held 60. It's still 30 until you change it, which is cooler and easier on the battery
+- A new setting, Extra speed: Off, Some, More or Most. It draws the mirrors, reflections and gauges less often, then leaves out the blur at speed, softens the shadows and draws the race a little softer. Low, Medium and High each use some of it. Best doesn't
+- Low looks a little softer than before. If you'd rather have the old picture, set Extra speed to Off
+- The app now reads which graphics chip you have, and puts the driver to try first at the top of the list. For the Adreno 6xx that's StevenMXZ Turnip v27.0.0-R3, which is new in the list. We haven't tested the game on those chips
+- A new setting, Draw straight to memory. Try it if the picture flickers, shows blocks of colour or stays black
+- The support pack now says which graphics chip you have, and which driver the game really used
+
 ## 0.1.0
 
 The first version.

@@ -306,8 +306,8 @@ public final class MainActivity extends Activity {
     private void pressPlay() {
         if (prefs.isReady() && !isDiscLost) {
             if (isBuilt && !BuildService.isRunning()) {
-                if (prefs.driver().isEmpty() && Drivers.recommended() != null) {
-                    askForDriver(Drivers.recommended());
+                if (prefs.driver().isEmpty() && isDriverWorthAsking()) {
+                    askForDriver(Drivers.recommended(this));
                 } else {
                     startGame();
                 }
@@ -334,6 +334,12 @@ public final class MainActivity extends Activity {
         }, "cheats").start();
     }
 
+    /** Where the better driver is sure, at each start without one. Where it is only the one to try first, once. */
+    private boolean isDriverWorthAsking() {
+        int chip = Drivers.chip(this);
+        return Drivers.recommended(this) != null && Chip.isWorthAsking(chip) && (Chip.isSure(chip) || prefs.mayAskOnce("driver"));
+    }
+
     /** With the phone's own driver the picture turned white on the track on an AYN Thor. */
     private void askForDriver(Drivers.Offer best) {
         boolean isHere = Drivers.library(this, best.id) != null;
@@ -345,8 +351,12 @@ public final class MainActivity extends Activity {
                 startActivity(new Intent(this, DriverActivity.class).putExtra(DriverActivity.GET, true));
             }
         });
-        Ui.ask(this, "Use a different graphics driver?", "With this device's built-in graphics driver, races can show a white picture. This free driver, "
-                + "downloaded from its maker, fixes that on an AYN Thor. Only this app uses it, and nothing else on your device changes.", take, new Ui.Answer("Play without it", this::startGame), new Ui.Answer("Cancel", null));
+        Ui.ask(this, "Use a different graphics driver?", (Chip.isSure(Drivers.chip(this))
+                ? "With this device's built-in graphics driver, races can show a white picture. This free driver, downloaded from its maker, "
+                        + "fixes that on an AYN Thor."
+                : "We haven't tried this game on your device's graphics chip, the Adreno " + Drivers.chip(this) + ", yet. This free driver, "
+                        + "downloaded from its maker, worked best on chips like it in another game. You can switch back under Settings.")
+                + " Only this app uses it, and nothing else on your device changes.", take, new Ui.Answer("Play without it", this::startGame), new Ui.Answer("Cancel", null));
     }
 
     /** Says so when the game went away without being asked to. */

@@ -12,6 +12,8 @@ import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.Surface;
+import android.view.SurfaceHolder;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -88,6 +90,14 @@ public final class GameActivity extends ReXActivity {
             // Read by port/src/scene_layout.cpp: fast drawing draws the scene in one strip without MSAA;
             // the console's own edge smoothing keeps the console's three-strip, 4x MSAA layout.
             Os.setenv("SHIFT_SCENE_MSAA", prefs.isOn(Prefs.FAST) && !prefs.isOn(Prefs.SHARP) ? "0" : "4", true);
+            for (String[] saving : prefs.savings()) {
+                Os.setenv(saving[0], saving[1], true);
+            }
+            if (prefs.drawsToMemory()) {
+                // Turnip reads it when it loads.
+                Os.setenv("TU_DEBUG", "sysmem", true);
+                Log.i("shift", "the driver is told to draw straight to memory");
+            }
             File pad = new File(getExternalFilesDir(null), TEST_PAD);
             if (isForTests() && pad.exists()) {
                 // For tests over adb (scripts/thor.py): a controller that a file moves, and lines about the menus.
@@ -109,6 +119,35 @@ public final class GameActivity extends ReXActivity {
         getWindow().setDecorFitsSystemWindows(false);
         watchBars();
         createLayer();
+        if (mSurface != null) {
+            mSurface.getHolder().addCallback(new SurfaceHolder.Callback() {
+                @Override
+                public void surfaceCreated(SurfaceHolder holder) {
+                    askForRefreshRate(prefs.limit());
+                }
+
+                @Override
+                public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) { }
+
+                @Override
+                public void surfaceDestroyed(SurfaceHolder holder) { }
+            });
+        }
+    }
+
+    /** Tells Android how many frames a second the game draws, so that the screen refreshes at a rate that they fit into: 40 needs 120 Hz. */
+    private void askForRefreshRate(int limit) {
+        if (mSurface == null || !mSurface.getHolder().getSurface().isValid()) {
+            return;
+        }
+        // At 30 and below any rate fits. A test can ask for another one, or for none with 0 (scripts/thor-speed.py).
+        String asked = System.getenv("SHIFT_SCREEN_RATE");
+        float rate = asked != null ? Float.parseFloat(asked) : limit > 30 ? limit : 0;
+        try {
+            mSurface.getHolder().getSurface().setFrameRate(rate, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            Log.w("shift", "no refresh rate", e);
+        }
     }
 
     // Time of play
@@ -408,7 +447,9 @@ public final class GameActivity extends ReXActivity {
         tested = now;
         rates.clear();
         menu.close();
-        ask(() -> change("max_fps", "0"));
+        // More than the highest limit would only make the device hot.
+        ask(() -> change("max_fps", String.valueOf(Prefs.LIMITS[Prefs.LIMITS.length - 1])));
+        askForRefreshRate(Prefs.LIMITS[Prefs.LIMITS.length - 1]);
         testing = Ui.text(this, "", 15, Ui.WHITE);
         testing.setBackgroundColor(0xD0101112);
         int inside = Ui.dp(this, 12);
@@ -450,6 +491,7 @@ public final class GameActivity extends ReXActivity {
             layer.removeView(testing);
             testing = null;
             ask(() -> change("max_fps", String.valueOf(prefs.limit())));
+            askForRefreshRate(prefs.limit());
         }
     }
 
@@ -499,16 +541,19 @@ public final class GameActivity extends ReXActivity {
         List<GameMenu.Row> rows = new ArrayList<>();
         String now = " Takes effect straight away.";
         String later = " Takes effect when you restart the game.";
-        rows.add(numbers("Frame rate limit", "The game runs at up to 30. A lower limit keeps the device cooler and makes the battery last longer." + now,
+        rows.add(numbers("Frame rate limit", "The console ran the game at 30. Above that everything moves more smoothly, but the device gets warmer and the battery empties "
+                + "sooner. If the device can't keep up, the game runs as fast as it can." + now,
                 Prefs.LIMITS, prefs::limit, value -> {
                     prefs.setLimit(value);
                     ask(() -> change("max_fps", String.valueOf(value)));
+                    askForRefreshRate(value);
                 }));
         rows.add(live(Prefs.UPSCALE, "Cleaner edges", "Sharpens edges as the picture is enlarged, instead of just stretching it." + now));
         rows.add(live(Prefs.VIVID, "Vivid colours", "A little more contrast and colour than on the console." + now));
         rows.add(toggle(Prefs.FRAME_RATE, "Show frame rate", "A small counter at the top of the screen." + now, this::showCounter));
         rows.add(numbers("Detail", "Draws 1, 2 or 4 times as many pixels as the console. 2 and 4 look much better but run slower." + later,
                 Prefs.DETAILS, prefs::detail, prefs::setDetail));
+        rows.add(GameMenu.Row.values("Extra speed", Prefs.SAVINGS_HINT + later, Prefs.SAVINGS, prefs::saving, prefs::setSaving));
         rows.add(toggle(Prefs.SMOOTH_EDGES, "Smooth edges", "Softens jagged lines. Runs slightly slower." + later, () -> { }));
         List<Drivers.Driver> drivers = Drivers.installed(this);
         if (!drivers.isEmpty()) {
@@ -521,6 +566,7 @@ public final class GameActivity extends ReXActivity {
             rows.add(GameMenu.Row.values("Graphics driver", "The software that runs the graphics chip. You can add others under Settings in the "
                     + "app." + later,
                     names.toArray(new String[0]), () -> Math.max(0, ids.indexOf(prefs.driver())), at -> prefs.setDriver(ids.get(at))));
+            rows.add(GameMenu.Row.values("Draw straight to memory", Prefs.TO_MEMORY_HINT + later, Prefs.TO_MEMORY, prefs::toMemory, prefs::setToMemory));
         }
         addRestart(rows);
         return rows;

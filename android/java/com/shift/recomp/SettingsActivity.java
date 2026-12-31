@@ -45,16 +45,24 @@ public final class SettingsActivity extends Activity {
         page.addView(driver, Ui.wide(this, 6));
         driverText = Ui.text(this, "", 13, Ui.QUIET);
         page.addView(driverText, Ui.wide(this, 6));
+        if (Drivers.isPossible(this)) {
+            addChoices("Draw straight to memory", Prefs.TO_MEMORY_HINT, Prefs.TO_MEMORY, prefs::toMemory, prefs::setToMemory);
+        }
         addGroup("Picture");
-        addNumbers("Frame rate limit", "The game runs at up to 30. A lower limit keeps the device cooler and makes the battery last longer.",
+        addNumbers("Frame rate limit", "The console ran the game at 30. Above that everything moves more smoothly, but the device gets warmer and the battery empties "
+                + "sooner. If the device can't keep up, the game runs as fast as it can.",
                 Prefs.LIMITS, prefs::limit, prefs::setLimit);
         addNumbers("Detail", "Draws 1, 2 or 4 times as many pixels as the console. 2 and 4 look much better but run slower. After a change, the "
                 + "next start takes longer and the screen can stay black for a minute or two.", Prefs.DETAILS, prefs::detail, value -> {
                     prefs.setDetail(value);
                     showQuality.run();
                 });
-        addSwitch(Prefs.UPSCALE, "Cleaner edges", "Sharpens edges as the picture is enlarged, instead of just stretching it. It "
-                + "makes almost no difference to speed.");
+        addChoices("Extra speed", Prefs.SAVINGS_HINT, Prefs.SAVINGS, prefs::saving, value -> {
+            prefs.setSaving(value);
+            showQuality.run();
+        });
+        addSwitch(Prefs.UPSCALE, "Cleaner edges", "Sharpens edges as the picture is enlarged, instead of just stretching it. Runs "
+                + "very slightly slower.");
         addSwitch(Prefs.VIVID, "Vivid colours", "A little more contrast and colour than on the console.");
         addSwitch(Prefs.SMOOTH_EDGES, "Smooth edges", "Softens jagged lines. Runs slightly slower.");
         addSwitch(Prefs.SHARP, "Console edge smoothing", "Finer than Smooth edges, but it runs slow and hot on a handheld.");
@@ -109,8 +117,9 @@ public final class SettingsActivity extends Activity {
             }
         }
         driver.setText(name);
-        driverText.setText(prefs.driver().equals(Drivers.SYSTEM) && Drivers.recommended() != null
-                ? "Another driver works better with this game on this device. Press to get it."
+        driverText.setText(prefs.driver().equals(Drivers.SYSTEM) && Drivers.recommended(this) != null
+                ? Chip.isSure(Drivers.chip(this)) ? "Another driver works better with this game on this device. Press to get it."
+                        : "Another driver may work better on this device. Press to see which one to try first."
                 : "The software that runs the graphics chip. Press to choose another, such as a Turnip driver.");
     }
 
@@ -171,20 +180,36 @@ public final class SettingsActivity extends Activity {
 
     /** A row of numbers of which one is chosen. */
     private void addNumbers(String name, String hint, int[] numbers, java.util.function.IntSupplier current, Choice choice) {
+        String[] names = new String[numbers.length];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = String.valueOf(numbers[i]);
+        }
+        java.util.function.IntSupplier place = () -> {
+            int at = numbers.length - 1;
+            while (at >= 0 && numbers[at] != current.getAsInt()) {
+                at--;
+            }
+            return at;
+        };
+        addChoices(name, hint, names, place, at -> choice.choose(numbers[at]));
+    }
+
+    /** A row of words of which one is chosen, by its place. */
+    private void addChoices(String name, String hint, String[] names, java.util.function.IntSupplier current, Choice choice) {
         page.addView(Ui.text(this, name, 16, Ui.WHITE), Ui.wide(this, 8));
         LinearLayout row = Ui.row(this);
-        Button[] buttons = new Button[numbers.length];
+        Button[] buttons = new Button[names.length];
         Runnable mark = () -> {
             for (int i = 0; i < buttons.length; i++) {
-                boolean chosen = numbers[i] == current.getAsInt();
-                buttons[i].setText((chosen ? "✓ " : "") + numbers[i]);
+                boolean chosen = i == current.getAsInt();
+                buttons[i].setText((chosen ? "✓ " : "") + names[i]);
                 Ui.choose(buttons[i], chosen);
             }
         };
         for (int i = 0; i < buttons.length; i++) {
-            int number = numbers[i];
+            int at = i;
             buttons[i] = Ui.secondary(this, "", () -> {
-                choice.choose(number);
+                choice.choose(at);
                 mark.run();
             });
             LinearLayout.LayoutParams part = new LinearLayout.LayoutParams(0, Ui.WRAP, 1);

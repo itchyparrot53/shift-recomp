@@ -40,10 +40,21 @@ final class Prefs {
     static final int[] DETAILS = {1, 2, 4};
     private static final String DETAIL = "detail";
 
-    /** The choices for the most frames per second. The game itself stops at 30. */
-    static final int[] LIMITS = {20, 25, 30};
+    /** How much is drawn smaller or less often to be faster (port/src/savings.h), from nothing to all of it. */
+    static final String[] SAVINGS = {"Off", "Some", "More", "Most"};
+    static final String SAVINGS_HINT = "Some draws the mirrors, reflections and gauges less often, which you'll hardly notice. More also leaves out the "
+            + "blur at speed and softens the shadows. Most also makes the picture a little softer, if Detail is 1.";
+    private static final String SAVING = "extraSpeed";
+
+    /** The choices for the most frames per second. The console ran the game at 30. */
+    static final int[] LIMITS = {20, 25, 30, 40, 60};
     private static final String LIMIT = "limit";
     private static final String DRIVER = "driver";
+    /** How a Turnip driver draws: in tiles, as the chips are made for, or each pass straight to memory. */
+    static final String[] TO_MEMORY = {"Automatic", "On", "Off"};
+    static final String TO_MEMORY_HINT = "Try On if the picture flickers, shows blocks of colour or stays black, or if the game closes by itself. It only "
+            + "works with a Turnip driver, and the device may get warmer. Automatic uses it on the Adreno 6xx and 8xx.";
+    private static final String MEMORY = "drawToMemory";
     private static final String SPEED = "speedResult";
 
     private static final String BACKUP = "lastBackup";
@@ -58,6 +69,10 @@ final class Prefs {
         this.context = context;
         // The game's menu changes settings in the game's process. This mode, old but working, looks for that.
         store = context.getSharedPreferences("shift", Context.MODE_MULTI_PROCESS);
+        if (!store.contains(SAVING)) {
+            // 0.1.0 had no Extra speed. Its players keep the quality they chose, with what belongs to it (see Quality).
+            setSaving(detail() >= 4 ? 0 : detail() == 2 ? 1 : isOn(SMOOTH_EDGES) ? 2 : 3);
+        }
     }
 
     /** The checked disc image as a content URI or a path, or null. */
@@ -135,6 +150,34 @@ final class Prefs {
         store.edit().putInt(DETAIL, times).commit();
     }
 
+    /** Which of SAVINGS. */
+    int saving() {
+        return store.getInt(SAVING, 3);
+    }
+
+    void setSaving(int level) {
+        store.edit().putInt(SAVING, level).commit();
+    }
+
+    /** What the game program reads about it, each as a variable's name and value. */
+    List<String[]> savings() {
+        List<String[]> list = new ArrayList<>();
+        if (saving() >= 1) {
+            list.add(new String[] {"SHIFT_MIRRORS", "2"});
+            list.add(new String[] {"SHIFT_REFLECTIONS", "2"});
+            list.add(new String[] {"SHIFT_GAUGES", "2"});
+        }
+        if (saving() >= 2) {
+            list.add(new String[] {"SHIFT_RACE_BLUR", "0"});
+            list.add(new String[] {"SHIFT_SHADOW_SIZE", "512"});
+        }
+        // Fewer lines than the console's only where nothing else asks for more, and only in the layout they were tested with.
+        if (saving() >= 3 && detail() == 1 && isOn(FAST) && !isOn(SHARP)) {
+            list.add(new String[] {"SHIFT_SCENE_HEIGHT", "576"});
+        }
+        return list;
+    }
+
     /** The id of the graphics driver, empty for the phone's own. */
     String driver() {
         return store.getString(DRIVER, Drivers.SYSTEM);
@@ -142,6 +185,20 @@ final class Prefs {
 
     void setDriver(String id) {
         store.edit().putString(DRIVER, id).commit();
+    }
+
+    /** Which of TO_MEMORY. */
+    int toMemory() {
+        return store.getInt(MEMORY, 0);
+    }
+
+    void setToMemory(int choice) {
+        store.edit().putInt(MEMORY, choice).commit();
+    }
+
+    /** Whether the driver is told to draw straight to memory. The built-in one does not listen. */
+    boolean drawsToMemory() {
+        return !driver().isEmpty() && (toMemory() == 1 || toMemory() == 0 && Chip.needsMemory(Drivers.chip(context)));
     }
 
     /** The most frames per second to draw. */
@@ -196,7 +253,7 @@ final class Prefs {
 
     /** Those that the game's menu offers and that wait for the next start, in one text to compare. */
     String fixed() {
-        return detail() + " " + isOn(SMOOTH_EDGES) + " " + isOn(FAST) + " " + isOn(SHARP) + " " + driver();
+        return detail() + " " + saving() + " " + isOn(SMOOTH_EDGES) + " " + isOn(FAST) + " " + isOn(SHARP) + " " + driver() + " " + drawsToMemory();
     }
 
     /** The settings as options of the game program. */
@@ -234,6 +291,11 @@ final class Prefs {
             list.add("--gpu.vulkan.force_convert_quad_lists_to_triangle_lists=true");
             list.add("--gpu.vulkan.force_expand_point_sprites_in_vs=true");
             list.add("--gpu.vulkan.force_expand_rectangle_lists_in_vs=true");
+        }
+        if (saving() >= 1) {
+            // Render targets are not copied for a pass that draws over them, nor is the state of memory pages cleared for each frame.
+            list.add("--gpu.xenos.skip_transfers=2");
+            list.add("--gpu.xenos.clear_memory_page_state=false");
         }
         // Sharpening on top made every picture score worse (scripts/score.py).
         list.add("--gpu.xenos.present_sharpness=0");

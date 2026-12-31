@@ -15,7 +15,7 @@ The app shows all licence texts under **Licences**. `scripts/make-notices.py` wr
 |---|---|---|---|
 | ReXGlue SDK 0.16.1, with parts of Xenia | BSD-3-Clause | the engine, changed by the patch in port/patches | https://github.com/rexglue/rexglue-sdk |
 | rexglue, the recompiler program | GPL-2.0-or-later | librexglue.so, a program of its own that the app starts; it has the PowerPC disassembler of GNU binutils in it | https://github.com/rexglue/rexglue-sdk |
-| Speed changes of ProjectShift, by Punit Ranjan | BSD-3-Clause (its patch), MIT (its repository) | in the engine patch | https://github.com/punitr2007/ProjectShift |
+| Speed changes of ProjectShift, by Punit Ranjan | BSD-3-Clause (its patch), MIT (its repository) | in the engine patch, and what port/src/savings.cpp and scene_layout.cpp know about the game | https://github.com/punitr2007/ProjectShift |
 | FFmpeg | LGPL-2.1-or-later | sound decoding, inside librexkernel.so | https://github.com/wmarti/FFmpeg at 0604b464c7 |
 | libmspack 1.11 | LGPL-2.1-only | unpacking, inside librexfilesystem.so | https://github.com/kyz/libmspack |
 | LLVM 21.1.8: clang, lld, libc++, compiler-rt, libunwind | Apache-2.0 WITH LLVM-exception | the compiler that builds the game on the device | https://github.com/llvm/llvm-project |

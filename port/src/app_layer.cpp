@@ -12,6 +12,7 @@
 #include <rex/settings_registry.h>
 
 #include "generated/default/shift_funcs.h"
+#include "savings.h"
 
 namespace shift {
 namespace {
@@ -80,6 +81,8 @@ bool ChangeSetting(std::string_view name, const std::string& value) {
   if (name == "max_fps") {
     std::lock_guard guard(g_lock);
     g_limit = std::atoi(value.c_str());
+  } else if (ChangeSaving(name, value)) {
+    // done
   } else if (const auto done = REX_SETTINGS().SetText(name, value); !done) {
     REXLOG_WARN("app: {} stays as it is: {}", name, done.error().message);
     return false;

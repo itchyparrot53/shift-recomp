@@ -133,14 +133,29 @@ final class SupportPack {
         line(text, "Build kit", GameBuild.kitId(context));
         line(text, "Disc image", disc());
         line(text, "Title update", prefs.hasUpdate() ? "there, checked when it was unpacked" : "none");
+        int chip = Drivers.chip(context);
+        line(text, "Graphics chip", chip == 0 ? "not an Adreno that the app knows" : "Adreno " + chip);
         String driver = prefs.driver();
-        line(text, "Graphics driver", driver.isEmpty() ? "built-in" : driver);
+        line(text, "Graphics driver chosen", driver.isEmpty() ? "built-in" : driver);
+        line(text, "Graphics driver in the last run", loadedDriver());
+        line(text, "Draw straight to memory", Prefs.TO_MEMORY[prefs.toMemory()] + ", so " + (prefs.drawsToMemory() ? "on" : "off") + " at the next start");
         Played played = Prefs.played(context);
         line(text, "Played", played.isKnown() ? played.length() + ", the last run " + (played.isEnded() ? "ended normally" : "closed "
                 + "unexpectedly") : "never");
         Quality.Speed speed = prefs.speed();
         line(text, "Last speed test", speed == null ? "none" : speed.toString());
         return text.toString();
+    }
+
+    /** The one that the engine really had, which is the built-in one when the chosen one does not load. */
+    private String loadedDriver() throws IOException {
+        File log = Prefs.lastLog(context);
+        if (log == null) {
+            return "no run yet";
+        }
+        try (InputStream in = Files.newInputStream(log.toPath())) {
+            return Chip.loaded(new String(in.readNBytes(LOG_START), StandardCharsets.UTF_8));
+        }
     }
 
     /** Its size and whether it opens. The name often tells which release it is; the folder is the player's own business. */

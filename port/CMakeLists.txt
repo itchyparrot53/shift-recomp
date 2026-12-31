@@ -12,7 +12,7 @@ else ()
 endif ()
 rexglue_project(shift OUTPUT_DIR generated/default)
 
-set(SHIFT_SOURCES src/test_pad.cpp src/app_layer.cpp src/phone_waits.cpp src/race_state.cpp src/scene_layout.cpp)
+set(SHIFT_SOURCES src/test_pad.cpp src/app_layer.cpp src/phone_waits.cpp src/race_state.cpp src/race_report.cpp src/scene_layout.cpp src/savings.cpp)
 if (ANDROID)
   list(APPEND SHIFT_SOURCES src/android_glue.cpp)
 endif ()

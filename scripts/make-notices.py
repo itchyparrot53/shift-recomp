@@ -27,7 +27,7 @@ shift = lambda name: root / 'licences' / name
 PARTS = [
     ('ReXGlue SDK 0.16.1, with parts of Xenia', 'BSD-3-Clause', 'https://github.com/rexglue/rexglue-sdk', 'the engine, changed by the patch in port/patches', [E / 'LICENSE']),
     ('rexglue, the recompiler program', 'GPL-2.0-or-later', 'https://github.com/rexglue/rexglue-sdk', 'librexglue.so, a program of its own that the app starts; it has the PowerPC disassembler of GNU binutils in it', [D / 'disasm/COPYING']),
-    ('Speed changes of ProjectShift, by Punit Ranjan', 'BSD-3-Clause (its patch), MIT (its repository)', 'https://github.com/punitr2007/ProjectShift', 'in the engine patch', [shift('ProjectShift-LICENSE.txt'), E / 'LICENSE']),
+    ('Speed changes of ProjectShift, by Punit Ranjan', 'BSD-3-Clause (its patch), MIT (its repository)', 'https://github.com/punitr2007/ProjectShift', 'in the engine patch, and what port/src/savings.cpp and scene_layout.cpp know about the game', [shift('ProjectShift-LICENSE.txt'), E / 'LICENSE']),
     ('FFmpeg', 'LGPL-2.1-or-later', 'https://github.com/wmarti/FFmpeg at 0604b464c7', 'sound decoding, inside librexkernel.so', [T / 'FFmpeg/COPYING.LGPLv2.1']),
     ('libmspack 1.11', 'LGPL-2.1-only', 'https://github.com/kyz/libmspack', 'unpacking, inside librexfilesystem.so', [T / 'libmspack/libmspack/COPYING.LIB']),
     ('LLVM 21.1.8: clang, lld, libc++, compiler-rt, libunwind', 'Apache-2.0 WITH LLVM-exception', 'https://github.com/llvm/llvm-project', 'the compiler that builds the game on the device', [L / 'llvm/LICENSE.TXT']),

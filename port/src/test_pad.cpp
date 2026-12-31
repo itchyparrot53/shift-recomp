@@ -15,6 +15,7 @@
 #include <rex/ppc/hook.h>
 
 #include "app_layer.h"
+#include "race_report.h"
 #include "generated/default/shift_funcs.h"
 
 namespace {
@@ -54,6 +55,17 @@ void ReadTestPad(const char* path, u8* base, u32 state) {
     if (std::fscanf(file, "%d %d %d %d %d %d", &now[0], &now[1], &now[2], &now[3], &now[4], &now[5]) == 6)
       for (int i = 0; i < 6; ++i) last[i] = now[i];
     std::fclose(file);
+  }
+  // SHIFT_TEST_STEER="FROM TO STICK": from and to that many seconds after the car first moved the stick is held there, on
+  // full gas, so that two runs hit the same wall. Needs SHIFT_RACE_REPORT.
+  static const char* const steer = std::getenv("SHIFT_TEST_STEER");
+  static double from = 0, to = -1;
+  static int stick = 0;
+  static const bool is_steered = steer && std::sscanf(steer, "%lf %lf %d", &from, &to, &stick) == 3;
+  if (const double time = is_steered ? shift::RaceTime() : -1; time >= 0) {
+    last[2] = 255;
+    last[3] = time >= from && time < to ? stick : 0;
+    ++last[5];
   }
   REX_STORE_U32(state, static_cast<u32>(last[5]));
   REX_STORE_U16(state + 4, static_cast<u16>(last[0]));
