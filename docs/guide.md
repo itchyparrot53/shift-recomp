@@ -37,7 +37,8 @@ Changes you make on the main screen take effect the next time you start the game
 | Setting | What it does |
 |---|---|
 | Quality | Low, Medium, High or Best. Sets the others for you, except the frame rate limit and colours. |
-| Frame rate limit | 20, 25 or 30. The game runs at up to 30. A lower limit keeps the device cooler and makes the battery last longer. |
+| Frame rate limit | 20, 25, 30, 40 or 60. The console ran the game at 30, and that's what you start with. Above it everything moves more smoothly, but the device gets warmer and the battery runs down sooner. |
+| Extra speed | Some draws the mirrors, reflections and gauges less often, which you'll hardly notice. More also leaves out the blur at speed and softens the shadows. Most also makes the picture a little softer, if Detail is 1. Takes effect the next time you start the game. |
 | Detail | Draws 1, 2 or 4 times as many pixels as the console. 2 and 4 look much better but run slower. After a change, the next start takes a minute or two longer. |
 | Cleaner edges | Sharpens edges as the picture is enlarged, instead of just stretching it. It makes almost no difference to speed. |
 | Vivid colours | A little more contrast and colour than on the console. |
@@ -53,12 +54,16 @@ Changes you make on the main screen take effect the next time you start the game
 
 ### Quality
 
-| Quality | Detail | Smooth edges | On an AYN Thor |
-|---|---|---|---|
-| Low | 1 | Off | 30 frames per second |
-| Medium | 1 | On | 30 |
-| High | 2 | On | About 27 |
-| Best | 4 | On | About 15 |
+| Quality | Detail | Smooth edges | Extra speed | On an AYN Thor |
+|---|---|---|---|---|
+| Low | 1 | Off | Most | 60 frames per second, with the limit at 60 |
+| Medium | 1 | On | More | 30 in version 0.1.0 |
+| High | 2 | On | Some | About 27 in version 0.1.0 |
+| Best | 4 | On | Off | About 15 in version 0.1.0 |
+
+Version 0.1.0 never went above 30 and had no Extra speed. We haven't measured Medium, High and Best again since.
+
+**Want 60?** Choose **Low**, then set **Frame rate limit** to 60. If your device can't hold it or gets too hot, try 40.
 
 ### Speed test
 
@@ -73,6 +78,10 @@ It tells you how fast the game ran. Test the other qualities the same way to com
 The driver is the software that runs your device's graphics chip. On an AYN Thor, races turned white with the built-in driver and looked right with a Turnip one. The app offers to download the recommended driver before you play, StevenMXZ Turnip v27.0.0-R2. Other chips may need another one, so see [which one to try](../README.md#which-graphics-driver).
 
 To choose one yourself, open **Settings** and press the button under **Graphics driver**. You can download a Turnip driver with one press, or add one from a `.zip` file. The app gets it from its maker's page. If the game doesn't start with it, go back to **Built-in driver**.
+
+The app reads which chip you have and puts the driver to try first at the top. Only the one for the AYN Thor's chip has been tested by us.
+
+**Draw straight to memory** is on the settings page, under the driver. Try **On** if the picture flickers, shows blocks of colour or stays black, or if the game closes by itself. It only works with a Turnip driver, and the device may get warmer. **Automatic** uses it on the Adreno 6xx and 8xx.
 
 ## Cheats
 
@@ -98,6 +107,7 @@ Has something gone wrong? Press **Game logs** on the main screen, then **Support
 |---|---|
 | Your device, Android version, chip, memory and free space | Your disc, the title update or the built game |
 | The app's settings, cheats and last speed test, and how long you've played | Your saves |
+| Your graphics chip, and the driver the game used | |
 | The logs from the last five times you played, and from building the game | Your accounts or any of your other files |
 | How the game ended, and what Android recorded about it | |
 | The name, location and size of your disc image, and whether the title update is there | |

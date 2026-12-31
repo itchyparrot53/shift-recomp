@@ -98,9 +98,11 @@ your own research into what works best on your device, and
 [tell us what you find](https://discord.gg/64KWWEbAGR).
 
 - **To change it,** open **Settings** and press the button under **Graphics driver**.
-  The app can download R2 and R4 for you.
-- **For R3 and Gen8 V41,** download the `.zip` from the links above. Don't unpack it.
-  Then press **Add a driver from a .zip file**.
+  The app puts the one to try first for your chip at the top, and downloads it for you.
+- **For Gen8 V41,** download the `.zip` from the link above. Don't unpack it. Then press
+  **Add a driver from a .zip file**.
+- **Still black, flickering or in blocks?** Try **Draw straight to memory** on the
+  settings page.
 - **Don't use R3 on an Adreno 740.** It drew stripes across the picture in Shift 2.
 - **If the game doesn't start,** go back to **Built-in driver**.
 
@@ -115,8 +117,8 @@ your own research into what works best on your device, and
 - **A sharper picture.** You can draw 2 or 4 times as many pixels as the console did.
 - **One quality setting.** Choose Low, Medium, High or Best. A speed test in the
   game shows how fast your device runs it.
-- **A cooler device.** Limit the game to 20 or 25 frames per second to save the
-  battery.
+- **Past 30 frames per second.** The console stopped at 30. Here you can set the limit
+  to 40 or 60, or down to 20 or 25 to save the battery.
 - **The right driver.** The app recommends one for this game, and you get it with one
   press.
 - **A menu over the game.** Change the picture, sound, controls and cheats while
@@ -150,25 +152,19 @@ Android 13).
 
 | | |
 | --- | --- |
-| **Quick race, Low** | A steady 30 frames per second, which is as fast as this version goes |
-| **Quick race, Medium** | 30 |
-| **Quick race, High** | About 27 |
-| **Quick race, Best** | About 15 |
+| **Low, limit of 60** | 60 frames per second, standing and driving |
+| **Low, limit of 40** | A steady 40, on about a third less battery power than at 60 |
+| **Low, limit of 30** | A steady 30. This is what you start with |
+| **Medium** | 30, which was as fast as version 0.1.0 went |
+| **High** | About 27 in version 0.1.0 |
+| **Best** | About 15 in version 0.1.0 |
 
-Those numbers are for version 0.1.0, the one you can download now.
+**To get 60,** choose **Low** and set **Frame rate limit** to 60. That was in a quick race
+with five opponents. The graphics chip has nothing to spare there, so a race with more
+cars may be slower. We haven't measured one yet, nor Medium, High and Best in this version.
 
-**The next version goes up to 60.** It isn't out yet. On the same AYN Thor Max, a quick
-race with five opponents gave us:
-
-| Next version, Low | |
-| --- | --- |
-| **Limit of 60** | 60 frames per second, standing and driving |
-| **No limit** | 62 |
-| **Limit of 40** | A steady 40, on about a third less battery power than at 60 |
-
-It gets there by drawing the race a little softer, with simpler shadows and no blur at
-speed, and the mirrors, reflections and gauges less often. At 60 the graphics chip has
-nothing to spare, so a race with more cars may be slower. We haven't measured one yet.
+Low gets there with **Extra speed**. It draws the race a little softer, with simpler
+shadows and no blur at speed, and the mirrors, reflections and gauges less often.
 
 All of these are with the StevenMXZ Turnip v27.0.0-R2 driver. **With the Thor's
 built-in driver, races turned white**, so the app offers to download the Turnip
@@ -187,7 +183,8 @@ device yet:** a long career, long sessions and backups.
 | Setting | What it does |
 | --- | --- |
 | **Quality** | Low, Medium, High or Best. Sets most of the others for you. |
-| **Frame rate limit** | 20, 25 or 30. A lower limit keeps the device cooler. |
+| **Frame rate limit** | 20, 25, 30, 40 or 60. You start with 30. A lower limit keeps the device cooler. |
+| **Extra speed** | Off, Some, More or Most. Leaves out more and more small things to run faster. |
 | **Detail** | 1, 2 or 4 times as many pixels as the console. |
 | **Cleaner edges** | Sharpens edges as the picture is enlarged. It makes almost no difference to speed. |
 | **Vivid colours** | A little more contrast and colour than on the console. |

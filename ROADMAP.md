@@ -10,19 +10,18 @@ On an AYN Thor, with the recommended graphics driver:
 
 | | Now | What we're aiming for |
 |---|---|---|
-| Quick race, Low | 30 frames per second. 60 in the next version | A steady 60 with a full field too |
-| Quick race, Medium | 30 frames per second | 40, then 60 |
+| Quick race, Low | 60 frames per second | A steady 60 with a full field too |
+| Quick race, Medium | 30 or more. Not measured since the limit went up | 40, then 60 |
 | Quick race, High | 26 to 29 | A steady 30 |
 | Career race with a full field, High | 22 to 25 | A steady 30 |
 | Heat on Low | Graphics chip at 66 to 75 °C | Cooler at 30 frames per second |
 
-## 1. Go past 30 frames per second
+## 1. Hold 60 frames per second everywhere
 
-The game stops at 30 by itself, as it did on the console. [ProjectShift](https://github.com/punitr2007/ProjectShift), a separate Android port of the same game, has shown that it can go faster. It averages 50 on a phone, at a slightly lower resolution, and the race clock still keeps the right time.
-
-**Our next version goes up to 60.** On a Thor, a quick race on Low with five opponents held 60 in our test. It isn't out yet.
+The console ran the game at 30. Since 0.2.2 you can set the limit to 40 or 60. On a Thor, a quick race on Low with five opponents held 60 in our test. [ProjectShift](https://github.com/punitr2007/ProjectShift), a separate Android port of the same game, showed us that it can be done and what to change.
 
 - **Measure a full field and other tracks.** At 60, the Thor's graphics chip is 99% busy, so a heavier race may drop below that.
+- **Measure Medium, High and Best again.** They can go past 30 now too, but we don't know how far.
 - **Play longer.** We've only measured a few minutes at 60.
 
 ## 2. Make High steady
@@ -36,7 +35,7 @@ The upscaler from [Untamed Recompiled](https://github.com/itchyparrot53/untamed-
 
 - **Test the limits of 20 and 25 frames per second on the Thor.** They work on a PC, but we haven't measured how much cooler they keep the device.
 - **Measure a long session.** The longest we've measured was 9 minutes on Low, with the graphics chip at 66 °C.
-- **A new setting, Extra speed.** It comes with the next version. It draws fewer pixels and simpler shadows, and the mirrors and reflections less often, so the graphics chip has less to do.
+- **Extra speed at 30.** The setting that makes 60 possible also gives the graphics chip less to do at 30. We want to measure how much cooler that is.
 - **Temperature on the screen.** The frame rate counter could show the temperature and battery as well.
 - **A limit that looks after itself.** When the device gets hot, the app could lower the frame rate a little before Android slows everything down.
 

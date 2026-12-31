@@ -47,7 +47,8 @@ Install the new version over the old one. Your saves and settings stay. Sometime
 | The build stops | Press **Continue building**. If it stops again, close other apps, because it needs memory. |
 | It stays on **Loading** or a black screen after you change **Detail** | Wait. The game is getting its graphics ready, which takes a minute or two and only happens once. |
 | The picture turns white in a race | Open **Settings**, then **Graphics driver**, and choose the recommended Turnip driver. |
-| It's slow or too hot | Choose **Low** under **Quality**. If it's still too hot, set **Frame rate limit** to 25 or 20. |
+| The picture flickers, shows blocks of colour or stays black | Try another **Graphics driver**, then **Draw straight to memory** on the same page. |
+| It's slow or too hot | Choose **Low** under **Quality**. If it's still too hot, set **Frame rate limit** to 25 or 20. If you raised the limit to 40 or 60, put it back to 30 first. |
 | Wrong colours or missing things | In **Settings**, switch off **Fast graphics**. If that doesn't help, try another **Graphics driver** on the same page. |
 
 Still stuck? Press **Game logs** on the main screen, then **Support pack**, and choose **Save to Downloads**. Then [open an issue](https://github.com/itchyparrot53/shift-recomp/issues/new/choose) and add the zip. Issues are public, and the zip includes the name and location of your disc image. [What's in it](guide.md#support-pack)
