@@ -14,6 +14,11 @@
 
 </div>
 
+> [!IMPORTANT]
+> **This is a very early version, and we've only tested it on one device:** the AYN Thor Max with 16 GB that it was built on and for. On anything else, please don't expect it to work flawlessly.
+>
+> **Something not right?** On the app's main screen, press **Game logs**, then **Support pack**. Share that zip on [our Discord](https://discord.gg/64KWWEbAGR), tell us which device you have, and we'll look into it. [What's in the pack?](docs/guide.md#support-pack)
+
 ## What is Shift Recompiled?
 
 Shift Recompiled is Need for Speed: Shift, the 2009 Xbox 360 game, running as a real Android
@@ -44,11 +49,11 @@ You bring your own disc and its title update. The app does the rest on your devi
 
 | You need | |
 | --- | --- |
-| **A device** | Android 13 or newer, and a Snapdragon with Adreno 7xx graphics. We test on an AYN Thor. Nothing else has been tried. |
+| **A device** | Android 13 or newer, and a Snapdragon with Adreno 7xx graphics. We only test on an AYN Thor Max. Other devices may work, but we can't promise it. |
 | **A controller** | Built in or Bluetooth. You can also play with buttons on the screen. |
 | **Your disc** | *Need for Speed: Shift*, the European (PAL) disc, as an `.iso` you made yourself. It's about 7.3 GB. |
 | **The title update** | Title update 3 (version 0.0.3.3), a 3.9 MB file from your own console. Its name starts with `TU_`. |
-| **A graphics driver** | The app offers to download the right one before you play (about 3 MB). With an AYN Thor's built-in driver, races turn white. |
+| **A graphics driver** | The app offers to download the right one before you play (about 3 MB). With an AYN Thor's built-in driver, races turn white. [Other chips may need another one](#which-graphics-driver). |
 | **Free space** | Room for the `.iso`, which stays on your device, and about 1.5 GB more while the game builds. |
 | **Internet** | Only to get the app and the driver. You can play offline. |
 
@@ -72,6 +77,32 @@ it once.
 
 **3. Press Play.** The first time, let the app download the graphics driver it
 recommends.
+
+## Which graphics driver?
+
+The driver is the software that runs your device's graphics chip. **Different chips
+need different drivers.** With the wrong one, the game can be slow, show glitches or
+stay black. To find your chip, look up your device's specifications.
+
+| Graphics chip | For example in | Try first | If that doesn't work |
+| --- | --- | --- | --- |
+| **Adreno 740** | AYN Thor, AYN Odin 2, Retroid Pocket 6 | StevenMXZ R2. **We tested this one** | StevenMXZ R4 |
+| **Other Adreno 7xx** | Snapdragon 8 Gen 1 and 8 Gen 3 | StevenMXZ R2 | StevenMXZ R4 |
+| **Adreno 8xx** (not supported yet) | AYN Odin 3, OnePlus Pad 3 | StevenMXZ R4 | [StevenMXZ Gen8 V41](https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/tag/v27-r4), then the built-in driver |
+| **Adreno 6xx** (not supported yet) | AYN Thor Lite, Retroid Pocket 5 | [StevenMXZ R3](https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/tag/v40) | The built-in driver |
+| **Mali, Xclipse and others** (not supported) | Dimensity, Tensor and Exynos phones | The built-in driver | These drivers only work with Adreno |
+
+**Only the Adreno 740 is tested by us.** The rest are places to start, based on other
+ports and on what players tell us. New drivers come out all the time, so please do
+your own research into what works best on your device, and
+[tell us what you find](https://discord.gg/64KWWEbAGR).
+
+- **To change it,** open **Settings** and press the button under **Graphics driver**.
+  The app can download R2 and R4 for you.
+- **For R3 and Gen8 V41,** download the `.zip` from the links above. Don't unpack it.
+  Then press **Add a driver from a .zip file**.
+- **Don't use R3 on an Adreno 740.** It drew stripes across the picture in Shift 2.
+- **If the game doesn't start,** go back to **Built-in driver**.
 
 ## Why Shift Recompiled?
 
@@ -114,17 +145,32 @@ recommends.
 <details>
 <summary><strong>How well does it run?</strong></summary>
 
-We've tried it on one device, an AYN Thor (Snapdragon 8 Gen 2, 16 GB,
+We've tried it on one device, an AYN Thor Max (Snapdragon 8 Gen 2, 16 GB,
 Android 13).
 
 | | |
 | --- | --- |
-| **Quick race, Low** | A steady 30 frames per second, which is as fast as the game goes |
+| **Quick race, Low** | A steady 30 frames per second, which is as fast as this version goes |
 | **Quick race, Medium** | 30 |
 | **Quick race, High** | About 27 |
 | **Quick race, Best** | About 15 |
 
-Those numbers are with the StevenMXZ Turnip v27.0.0-R2 driver. **With the Thor's
+Those numbers are for version 0.1.0, the one you can download now.
+
+**The next version goes up to 60.** It isn't out yet. On the same AYN Thor Max, a quick
+race with five opponents gave us:
+
+| Next version, Low | |
+| --- | --- |
+| **Limit of 60** | 60 frames per second, standing and driving |
+| **No limit** | 62 |
+| **Limit of 40** | A steady 40, on about a third less battery power than at 60 |
+
+It gets there by drawing the race a little softer, with simpler shadows and no blur at
+speed, and the mirrors, reflections and gauges less often. At 60 the graphics chip has
+nothing to spare, so a race with more cars may be slower. We haven't measured one yet.
+
+All of these are with the StevenMXZ Turnip v27.0.0-R2 driver. **With the Thor's
 built-in driver, races turned white**, so the app offers to download the Turnip
 driver before you play.
 
@@ -205,9 +251,10 @@ them together. [How it works](docs/how-it-works.md) shows how it fits, and
 **Bugs and ideas:** [Issues](https://github.com/itchyparrot53/shift-recomp/issues/new/choose) ·
 **Security:** [SECURITY.md](SECURITY.md) · **Contributing:**
 [CONTRIBUTING.md](CONTRIBUTING.md) · **Changes:** [CHANGELOG.md](CHANGELOG.md) ·
-**AI:** [docs/ai.md](docs/ai.md)
+**Roadmap:** [ROADMAP.md](ROADMAP.md) · **AI:** [docs/ai.md](docs/ai.md)
 
-This is still in development, and we've only tried it on one device.
+This is still in development, and we've only tried it on one device. The
+[roadmap](ROADMAP.md) has what comes next, and how you can help with yours.
 
 ## Licence
 
