@@ -115,15 +115,18 @@ your own research into what works best on your device, and
 - **Nothing else to install.** The C++ compiler is inside the app, which is still
   only 48 MB.
 - **A sharper picture.** You can draw 2 or 4 times as many pixels as the console did.
-- **One quality setting.** Choose Low, Medium, High or Best. A speed test in the
-  game shows how fast your device runs it.
-- **Past 30 frames per second.** The console stopped at 30. Here you can set the limit
-  to 40 or 60, or down to 20 or 25 to save the battery.
+- **One quality setting.** Choose Cool, Low, Medium, High or Best. A speed test in the
+  game suggests the right one for your device.
+- **Past 30 frames per second.** The console stopped at 30. Here Low aims
+  for 60 and Medium for 40. Cool stays at 30 to save the battery.
 - **The right driver.** The app recommends one for this game, and you get it with one
   press.
 - **A menu over the game.** Change the picture, sound, controls and cheats while
   you play.
-- **Cheats.** Every car, unlimited money and all car tiers, all as switches.
+- **Cheats.** Every car, every upgrade, unlimited money, your driver level, all career
+  events and more.
+- **Several saves.** Make a copy of your career to play around in, or start a new one.
+  Your real career stays as it is.
 - **Backups.** Save your progress to one file, then restore it here or on another
   device.
 - **Private.** There are no accounts and no tracking. The app only goes online to
@@ -152,28 +155,27 @@ Android 13).
 
 | | |
 | --- | --- |
-| **Low, limit of 60** | 60 frames per second, standing and driving |
-| **Low, limit of 40** | A steady 40, on about a third less battery power than at 60 |
-| **Low, limit of 30** | A steady 30. This is what you start with |
-| **Medium** | 30, which was as fast as version 0.1.0 went |
-| **High** | About 27 in version 0.1.0 |
+| **Low** | 60 frames per second. This is what you start with |
+| **Medium** | A steady 40 through the race |
+| **High** | 20 to 28. Your device needs to be faster than a Thor to hold 30 |
 | **Best** | About 15 in version 0.1.0 |
+| **Cool** | Limited to 30, with everything set for speed. Not measured yet |
 
-**To get 60,** choose **Low** and set **Frame rate limit** to 60. That was in a quick race
-with five opponents. The graphics chip has nothing to spare there, so a race with more
-cars may be slower. We haven't measured one yet, nor Medium, High and Best in this version.
+Those were races on one device. At 60 the graphics chip has nothing to spare, so a race
+with more cars may be slower. We haven't measured one yet.
 
 Low gets there with **Extra speed**. It draws the race a little softer, with simpler
-shadows and no blur at speed, and the mirrors, reflections and gauges less often.
+shadows, and the mirrors, reflections and gauges less often. It also leaves out the blur
+at speed.
 
 All of these are with the StevenMXZ Turnip v27.0.0-R2 driver. **With the Thor's
 built-in driver, races turned white**, so the app offers to download the Turnip
 driver before you play.
 
 The test lap and the first career race have been finished and saved with the PC
-build of the same code. On the Thor, a quick race has been finished, and the cheats,
-the speed test and the on-screen controls have been tried as well. **Not tested on a
-device yet:** a long career, long sessions and backups.
+build of the same code. On the Thor, races have been played on Low, Medium and High, and
+the cheats, several saves, the speed test and the on-screen controls have been tried as
+well. **Not tested on a device yet:** a long career, long sessions and backups.
 
 </details>
 
@@ -182,9 +184,10 @@ device yet:** a long career, long sessions and backups.
 
 | Setting | What it does |
 | --- | --- |
-| **Quality** | Low, Medium, High or Best. Sets most of the others for you. |
-| **Frame rate limit** | 20, 25, 30, 40 or 60. You start with 30. A lower limit keeps the device cooler. |
+| **Quality** | Cool, Low, Medium, High or Best. Sets most of the others for you. |
+| **Frame rate limit** | 20, 25, 30, 40 or 60. Each quality sets its own. A lower limit keeps the device cooler. |
 | **Extra speed** | Off, Some, More or Most. Leaves out more and more small things to run faster. |
+| **Blur at speed** | The world blurs past as you go faster, as on the console. |
 | **Detail** | 1, 2 or 4 times as many pixels as the console. |
 | **Cleaner edges** | Sharpens edges as the picture is enlarged. It makes almost no difference to speed. |
 | **Vivid colours** | A little more contrast and colour than on the console. |
@@ -202,10 +205,15 @@ The [user guide](docs/guide.md) covers the rest.
 | --- | --- |
 | **Unlimited money** | $99,999,999, topped up every time the game starts |
 | **All car tiers** | Tiers 1 to 5 |
-| **Every car** | All 71 cars in the game, with 99 garage spaces |
+| **Every car** | All 61 cars that My Cars can hold, with 99 garage spaces |
+| **Every upgrade** | Every upgrade on every car you own |
+| **Driver level** | 10, 20, 30, 40 or 50, which unlocks paint types, rims and vinyls |
+| **All career events** | Every tier, up to the World Tour |
+| **All badges** | All 341 |
 
 They take effect the next time you start the game, once it has a save. The app
-copies your save first, so you can undo them. [More about cheats](docs/guide.md#cheats)
+copies your save first, so you can undo them. They only change the save you're playing,
+so you can use them in a copy. [More about cheats](docs/guide.md#cheats)
 
 </details>
 

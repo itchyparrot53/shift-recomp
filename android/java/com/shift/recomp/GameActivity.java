@@ -28,7 +28,6 @@ import dev.rexglue.app.ReXActivity;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -93,6 +92,8 @@ public final class GameActivity extends ReXActivity {
             for (String[] saving : prefs.savings()) {
                 Os.setenv(saving[0], saving[1], true);
             }
+            // Read by port/src/start_options.cpp.
+            Os.setenv("SHIFT_START_OPTIONS", new Cheats(this).startOptions(), true);
             if (prefs.drawsToMemory()) {
                 // Turnip reads it when it loads.
                 Os.setenv("TU_DEBUG", "sysmem", true);
@@ -407,7 +408,7 @@ public final class GameActivity extends ReXActivity {
                 () -> menu.push(new GameMenu.Page("Picture", this::createPicture))));
         rows.add(GameMenu.Row.press("Sound and controls", "Volume, vibration and on-screen controls.",
                 () -> menu.push(new GameMenu.Page("Sound and controls", this::createControls))));
-        rows.add(GameMenu.Row.press("Cheats", "Money, car tiers and every car.",
+        rows.add(GameMenu.Row.press("Cheats", "Money, cars, upgrades, driver level, career events and badges.",
                 () -> menu.push(new GameMenu.Page("Cheats", this::createCheats))));
         addRestart(rows);
         rows.add(GameMenu.Row.press("Exit the game", "Return to the app's main screen.",
@@ -519,8 +520,16 @@ public final class GameActivity extends ReXActivity {
 
     private List<GameMenu.Row> createResult(Quality.Speed speed) {
         List<GameMenu.Row> rows = new ArrayList<>();
-        rows.add(GameMenu.Row.press("Done", describe(speed)
-                + " Test the other presets the same way to compare them.", menu::close));
+        Quality better = speed.advice();
+        if (better != speed.tested && better != Quality.current(prefs)) {
+            rows.add(GameMenu.Row.press("Use " + better.title, describe(speed) + " " + better.title + " should suit this device better.\n" + better.about(prefs), () -> {
+                better.choose(prefs);
+                applyLive();
+                menu.back();
+            }));
+        }
+        rows.add(GameMenu.Row.press("Done", describe(speed) + (better == speed.tested ? " " + better.title + " suits this device well."
+                : " Test the other presets the same way to compare them."), menu::close));
         addRestart(rows);
         return rows;
     }
@@ -548,6 +557,7 @@ public final class GameActivity extends ReXActivity {
                     ask(() -> change("max_fps", String.valueOf(value)));
                     askForRefreshRate(value);
                 }));
+        rows.add(live(Prefs.BLUR, "Blur at speed", Prefs.BLUR_HINT + now));
         rows.add(live(Prefs.UPSCALE, "Cleaner edges", "Sharpens edges as the picture is enlarged, instead of just stretching it." + now));
         rows.add(live(Prefs.VIVID, "Vivid colours", "A little more contrast and colour than on the console." + now));
         rows.add(toggle(Prefs.FRAME_RATE, "Show frame rate", "A small counter at the top of the screen." + now, this::showCounter));
@@ -603,44 +613,9 @@ public final class GameActivity extends ReXActivity {
     // Cheats: the switches are put in by the app just before the game starts again.
     private List<GameMenu.Row> createCheats() {
         List<GameMenu.Row> rows = new ArrayList<>();
-        byte[] read = null;
-        try {
-            File file = SaveCheats.find(Cheats.user(this));
-            if (file != null) {
-                read = Files.readAllBytes(file.toPath());
-            }
-        } catch (IOException e) {
-            Log.w("shift", "cheats: could not read the save", e);
-        }
-        final byte[] save = read;
-        rows.add(cheat("Unlimited money", Cheats.MONEY, save));
-        rows.add(cheat("All car tiers", Cheats.TIERS, save));
-        rows.add(cheat("Every car", Cheats.CARS, save));
+        rows.addAll(new Cheats(this).rows());
         rows.add(createRestart("Applies the cheats. You'll lose any race in progress, but everything already saved is safe."));
         return rows;
-    }
-
-    private GameMenu.Row cheat(String name, String key, byte[] save) {
-        boolean owned = Cheats.isOwned(key, save);
-        String later = " Restart the game to apply it.";
-        String stays = " Stays in your save." + later;
-        String about;
-        if (owned) {
-            about = "It's already unlocked and saved.";
-        } else if (Cheats.MONEY.equals(key)) {
-            about = "Tops up your cash every time the game starts." + later;
-        } else if (Cheats.TIERS.equals(key)) {
-            about = "Unlocks Tiers 1 to 5." + stays;
-        } else {
-            about = "All " + SaveCheats.carCount() + " cars in the game in My Cars." + stays;
-        }
-        return GameMenu.Row.values(owned ? name + " (unlocked)" : name, about,
-                owned ? new String[] {"Unlocked"} : OFF_ON,
-                () -> owned ? 0 : (prefs.isOn(key) ? 1 : 0), at -> {
-                    if (!owned) {
-                        prefs.setOn(key, at == 1);
-                    }
-                });
     }
 
     private void addRestart(List<GameMenu.Row> rows) {
@@ -682,6 +657,9 @@ public final class GameActivity extends ReXActivity {
         for (String[] setting : prefs.live()) {
             ask(() -> change(setting[0], setting[1]));
         }
+        ask(() -> change("game.race_blur", prefs.isOn(Prefs.BLUR) ? "1" : "0"));
+        ask(() -> change("max_fps", String.valueOf(prefs.limit())));
+        askForRefreshRate(prefs.limit());
     }
 
     private static GameMenu.Row numbers(String name, String about, int[] numbers, java.util.function.IntSupplier current,

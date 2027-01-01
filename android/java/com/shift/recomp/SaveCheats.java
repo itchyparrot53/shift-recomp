@@ -17,8 +17,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Changes the player's own save for the cheats proved on the PC: unlimited money, every car tier unlocked and every car
- * in My Cars.
+ * Changes the player's own save for the cheats proved on the PC: unlimited money, every car tier unlocked, every car
+ * in My Cars, the driver level, every upgrade on every car and all badges.
  * Files only and no Android, so that scripts/test-cheats.ps1 can test it on the PC (android/tests/CheatsTest.java).
  *
  * The save is EA's MC02 container: "MC02", the file size, the user header size, the body size and three checksums.
@@ -39,7 +39,7 @@ final class SaveCheats {
         }
     }
 
-    /** The Career Prize Money written by {@link #apply}; the car lot shows it as $100,000,000. */
+    /** What the Career Prize Money is filled up to; the car lot shows it as $100,000,000. */
     static final long MONEY = 99999999L;
 
     /** The car names of the game's vehicle packs (folder names, not game code), from scripts/cars.json. */
@@ -59,12 +59,47 @@ final class SaveCheats {
             "toyota_corolla", "vw_golf_gti", "vw_scirocco"
     };
 
+    /** The driver levels to choose from. */
+    static final int[] LEVELS = {10, 20, 30, 40, 50};
+    /** The points at which each driver level begins, from the first to the 50th. After the 20th each takes 12,000 more. */
+    private static final int[] FIRST_LEVELS = {0, 2000, 4000, 6000, 8000, 10000, 12000, 15000, 18000, 22000, 27000, 34000, 43000, 53000, 65000, 77000, 89000,
+            102000, 115000, 130000};
+    private static final int MOST_LEVELS = 50;
+    private static final int LAST_LEVEL_POINTS = 500000;
+
+    /** Cars that the game gives as a reward and does not let anyone change: "Reward cars cannot be customized". Seen in the garage, one by one. */
+    private static final Set<String> REWARD_CARS = Set.of("aston_martin_dbr9", "audi_r8_lms", "bmw_m3_gt2", "bugatti_veyron", "ccx",
+            "dodge_vipersrt10_cokezero", "ford_mustang_falken", "lamborghini_reventon", "lexus_lfa", "maserati_mc12", "mclaren_f1", "mercedes_slr722",
+            "pagani_zonda", "pagani_zonda_r", "porsche_997gt3rsr", "porsche_carrera_gt", "porsche_cayman_s_presalebonus", "shelby_terlingua",
+            "subaru_impreza_sti");
+
+    /** Those of them that My Cars never shows, not even to someone who owns them. */
+    private static final Set<String> HIDDEN_CARS = Set.of("aston_martin_dbr9", "audi_r8_lms", "bmw_m3_gt2", "dodge_vipersrt10_cokezero", "ford_mustang_falken",
+            "maserati_mc12", "porsche_997gt3rsr", "porsche_cayman_s_presalebonus", "shelby_terlingua", "subaru_impreza_sti");
+
+    /** What a car has at most of each upgrade. The bits are the race parts: a car has six of them, and does not look at the others. */
+    private static final String[] UPGRADES = {"Engine", "DriveTrain", "Turbo", "Suspension", "Brake", "Tyre", "Nitro", "Body", "Cockpit", "WeightReduction",
+            "SpecialUpgradeBits"};
+    private static final int[] MOST_UPGRADES = {3, 3, 3, 3, 3, 3, 2, 3, 3, 3, 0x7FF};
+
+    /** The badges, by the game's four groups of them: each kind and how many there are, numbered from 1. */
+    private static final String[] BADGES = {
+            "Track EurCleanRace 16 JapCleanRace 7 USCleanRace 14 EurCorner 15 JapCorner 6 USCorner 11",
+            "Exec Difficulty 18 CleanOvertake 10 DirtyOvertake 10 Drafting 10 PerfectLaunch 10 TakeDown 10",
+            "Career IronMan 10 Endurance 15 Org 23 Series 19 MultiLayout 6 Rival 10 USManuLoyalty 14 JapManuLoyalty 14 EurManuLoyalty 14",
+            "Online EurTrackMaster 16 JapTrackMaster 7 USTrackMaster 14 DriftMaster 12 RaceWin 15 DuelChamp 15"};
+
     private static final int FIRST_XML = 0xAC;
     private static final Pattern MONEY_PROP = Pattern.compile("name=\"Career Prize Money\" data=\"([^\"]*)\"");
     private static final Pattern TIER_ENTRY = Pattern.compile(
             "<data class=\"UnlockableItems::ItemEntry\" id=\"0x[0-9A-Fa-f]+\"><prop name=\"Name\" data=\"Tier01\" /></data>");
     private static final Pattern ITEMS = Pattern.compile("<prop name=\"Items\" elements=\"(\\d+)\">");
     private static final Pattern MAX_TIER = Pattern.compile("name=\"MP_MaxCarTier\" data=\"(\\d+)\"");
+    /** Precision, aggression, wins and losses of the player, who comes before the others in the save. */
+    private static final Pattern POINTS = Pattern.compile("<prop name=\"Points\"><funcpropdata><data value=\"(\\d+)\" /><data value=\"(\\d+)\" />");
+    private static final Pattern BADGE_LIST = Pattern.compile("<prop name=\"Badges\"><funcpropdata( />|>(.*?)</funcpropdata>)</prop>", Pattern.DOTALL);
+    private static final Pattern UPGRADE_PROFILE = Pattern.compile("<data class=\"VehicleUpgradeProfile\" id=\"0x[0-9A-Fa-f]+\">.*?</data>", Pattern.DOTALL);
+    private static final Pattern FILE_NAME = Pattern.compile("name=\"VehicleFileName\" data=\"([^\"]*)\"");
     private static final Pattern ANY_ID = Pattern.compile("id=\"0x([0-9A-Fa-f]+)\"");
     private static final int[] CRC = new int[256];
 
@@ -139,6 +174,97 @@ final class SaveCheats {
         put(d, 0x18, checksum(d, 0, 0x18));
     }
 
+    /** The profile of a save, or no text when it cannot be read. */
+    private static String text(byte[] save) {
+        int length = at(save, FIRST_XML - 4);
+        return length <= 0 || FIRST_XML + length > save.length ? "" : new String(save, FIRST_XML, length, StandardCharsets.ISO_8859_1);
+    }
+
+    /** The driver level, or -1 when it cannot be read. */
+    static int level(byte[] save) {
+        try {
+            Matcher m = POINTS.matcher(text(save));
+            return m.find() ? levelOf(Long.parseLong(m.group(1)) + Long.parseLong(m.group(2))) : -1;
+        } catch (RuntimeException e) {
+            return -1;
+        }
+    }
+
+    private static int levelOf(long points) {
+        int level = 1;
+        while (level < MOST_LEVELS && points >= pointsFor(level + 1)) {
+            level++;
+        }
+        return level;
+    }
+
+    /** The points at which a level begins. */
+    static int pointsFor(int level) {
+        if (level >= MOST_LEVELS) {
+            return LAST_LEVEL_POINTS;
+        }
+        return level <= FIRST_LEVELS.length ? FIRST_LEVELS[level - 1] : FIRST_LEVELS[FIRST_LEVELS.length - 1] + 12000 * (level - FIRST_LEVELS.length);
+    }
+
+    /** Whether all badges are in the save. */
+    static boolean hasBadges(byte[] save) {
+        try {
+            Matcher m = BADGE_LIST.matcher(text(save));
+            return m.find() && badges(m.group(2)).containsAll(allBadges());
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** How many cars My Cars shows to someone who owns them all. */
+    static int mostShown() {
+        return carCount() - HIDDEN_CARS.size();
+    }
+
+    /** How many of the cars in a save My Cars shows, or -1. */
+    static int shownCars(byte[] save) {
+        int cars = cars(save);
+        if (cars > 0) {
+            Matcher m = Pattern.compile("name=\"VehicleName\" data=\"([^\"]*)\"").matcher(new String(save, FIRST_XML, at(save, FIRST_XML - 4), StandardCharsets.ISO_8859_1));
+            while (m.find()) {
+                cars -= HIDDEN_CARS.contains(m.group(1)) ? 1 : 0;
+            }
+        }
+        return cars;
+    }
+
+    /** How many cars are rewards, which take no upgrades. */
+    static int rewardCars() {
+        return REWARD_CARS.size();
+    }
+
+    /** How many badges there are. */
+    static int badgeCount() {
+        return allBadges().size();
+    }
+
+    private static Set<String> badges(String list) {
+        Set<String> names = new java.util.LinkedHashSet<>();
+        Matcher m = Pattern.compile("<data value=\"([^\"]*)\" />").matcher(list == null ? "" : list);
+        while (m.find()) {
+            names.add(m.group(1));
+        }
+        return names;
+    }
+
+    private static List<String> allBadges() {
+        List<String> names = new ArrayList<>();
+        for (String group : BADGES) {
+            String[] words = group.split(" ");
+            for (int i = 1; i < words.length; i += 2) {
+                for (int number = 1; number <= Integer.parseInt(words[i + 1]); number++) {
+                    names.add(words[0] + "_" + words[i] + "_" + number);
+                }
+            }
+        }
+        return names;
+    }
+
     /** The Career Prize Money in a save, or -1 when it cannot be read. */
     static long money(byte[] save) {
         try {
@@ -200,6 +326,62 @@ final class SaveCheats {
         } catch (RuntimeException e) {
             return -1;
         }
+    }
+
+    /** Fills the points up to the start of a level, half in precision and half in aggression. Never takes any away. */
+    private static String changeLevel(String xml, int level) throws Problem {
+        Matcher m = POINTS.matcher(xml);
+        if (!m.find()) {
+            throw new Problem("This version of the app doesn't recognise the driver level in this save.");
+        }
+        long precision = Long.parseLong(m.group(1));
+        long aggression = Long.parseLong(m.group(2));
+        long missing = pointsFor(level) - precision - aggression;
+        if (missing <= 0) {
+            return xml;
+        }
+        return xml.substring(0, m.start(1)) + (precision + missing - missing / 2) + xml.substring(m.end(1), m.start(2)) + (aggression + missing / 2)
+                + xml.substring(m.end(2));
+    }
+
+    private static String addBadges(String xml) throws Problem {
+        Matcher m = BADGE_LIST.matcher(xml);
+        if (!m.find()) {
+            throw new Problem("This version of the app doesn't recognise the badges in this save.");
+        }
+        Set<String> names = badges(m.group(2));
+        names.addAll(allBadges());
+        StringBuilder list = new StringBuilder("<prop name=\"Badges\"><funcpropdata>");
+        for (String name : names) {
+            list.append("<data value=\"").append(name).append("\" />");
+        }
+        return xml.substring(0, m.start()) + list + "</funcpropdata></prop>" + xml.substring(m.end());
+    }
+
+    /** Every upgrade on every car in the save, but not on the reward cars, which the game does not let anyone change. */
+    private static String addUpgrades(String xml) {
+        Matcher m = UPGRADE_PROFILE.matcher(xml);
+        StringBuilder out = new StringBuilder();
+        int from = 0;
+        while (m.find()) {
+            Matcher name = FILE_NAME.matcher(m.group());
+            boolean isCar = name.find() && !name.group(1).isEmpty() && !REWARD_CARS.contains(name.group(1));
+            out.append(xml, from, m.start()).append(isCar ? withUpgrades(m.group(), MOST_UPGRADES) : m.group());
+            from = m.end();
+        }
+        return out.append(xml, from, xml.length()).toString();
+    }
+
+    /** An upgrade profile with these numbers, in the order of {@link #UPGRADES}. The bits it has stay. */
+    private static String withUpgrades(String profile, int[] numbers) {
+        for (int i = 0; i < UPGRADES.length; i++) {
+            Matcher m = Pattern.compile("name=\"" + UPGRADES[i] + "\" data=\"(\\d+)\"").matcher(profile);
+            if (m.find()) {
+                long now = numbers[i] == 0 ? 0 : Long.parseLong(m.group(1));
+                profile = profile.substring(0, m.start(1)) + (i == UPGRADES.length - 1 ? now | numbers[i] : Math.max(now, numbers[i])) + profile.substring(m.end(1));
+            }
+        }
+        return profile;
     }
 
     /** The money edit: one property value, no other change. */
@@ -302,24 +484,53 @@ final class SaveCheats {
     }
 
     /**
+     * What to put into a save: money, tiers and cars as before, a driver level or 0, every upgrade, all badges.
+     */
+    static final class Wish {
+        boolean money;
+        boolean tiers;
+        boolean cars;
+        int level;
+        boolean upgrades;
+        boolean badges;
+    }
+
+    /**
      * Returns the save with the chosen cheats applied in one write: Career Prize Money at 99,999,999 for {@code money},
      * Tiers 1 to 5 (and the highest car tier at 5) for {@code tiers}, and every car in {@link #CARS} with 99 car slots
      * for {@code cars} (cars also unlocks the tiers). Every size and checksum is repaired. The save given is not changed.
      */
     static byte[] applyChosen(byte[] save, boolean money, boolean tiers, boolean cars) throws Problem {
-        if (!money && !tiers && !cars) {
+        Wish wish = new Wish();
+        wish.money = money;
+        wish.tiers = tiers;
+        wish.cars = cars;
+        return applyChosen(save, wish);
+    }
+
+    static byte[] applyChosen(byte[] save, Wish wish) throws Problem {
+        if (!wish.money && !wish.tiers && !wish.cars && wish.level == 0 && !wish.upgrades && !wish.badges) {
             return save.clone();
         }
         save = compacted(save);
         String xml = profile(save);
-        if (cars) {
+        if (wish.cars) {
             xml = addAllCars(xml);
         }
-        if (money) {
+        if (wish.money && money(save) < MONEY) {
             xml = changeMoney(xml);
         }
-        if (tiers || cars) {
+        if (wish.tiers || wish.cars) {
             xml = unlockTiers(xml);
+        }
+        if (wish.level > 0) {
+            xml = changeLevel(xml, wish.level);
+        }
+        if (wish.upgrades) {
+            xml = addUpgrades(xml);
+        }
+        if (wish.badges) {
+            xml = addBadges(xml);
         }
         return build(save, xml);
     }
@@ -378,19 +589,31 @@ final class SaveCheats {
 
     /**
      * Returns the save with the chosen switches put in, skipping what is already part of the save: {@code money} sets
-     * Career Prize Money to 99,999,999, {@code tiers} unlocks Tiers 1 to 5, {@code cars} owns every car (and unlocks
+     * Career Prize Money to 99,999,999 if there is less, {@code tiers} unlocks Tiers 1 to 5, {@code cars} owns every car (and unlocks
      * the tiers). Returns null when nothing needs changing. The save given is not changed.
      */
     static byte[] applyPending(byte[] save, boolean money, boolean tiers, boolean cars) throws Problem {
-        boolean needsMoney = money && money(save) != MONEY;
-        boolean hasTiers = tiers(save) >= 5;
-        boolean hasCars = cars(save) >= CARS.length;
-        boolean needsTiers = (tiers || cars) && !hasTiers;
-        boolean needsCars = cars && !hasCars;
-        if (!needsMoney && !needsTiers && !needsCars) {
+        Wish wish = new Wish();
+        wish.money = money;
+        wish.tiers = tiers;
+        wish.cars = cars;
+        return applyPending(save, wish);
+    }
+
+    /** The same for all cheats. Money and points are only ever filled up. */
+    static byte[] applyPending(byte[] save, Wish wish) throws Problem {
+        Wish left = new Wish();
+        left.money = wish.money && money(save) < MONEY;
+        left.cars = wish.cars && cars(save) < CARS.length;
+        left.tiers = (wish.tiers || wish.cars) && tiers(save) < 5 || left.cars;
+        left.level = wish.level > level(save) ? wish.level : 0;
+        left.badges = wish.badges && !hasBadges(save);
+        // Cars that are added now or were bought since the last start need them too.
+        left.upgrades = wish.upgrades && (left.cars || !addUpgrades(text(save)).equals(text(save)));
+        if (!left.money && !left.tiers && !left.cars && left.level == 0 && !left.upgrades && !left.badges) {
             return null;
         }
-        return applyChosen(save, needsMoney, needsTiers || needsCars, needsCars);
+        return applyChosen(save, left);
     }
 
     /** Checks the save and returns its Profile XML text, or explains why the cheat cannot change it. */
@@ -421,7 +644,7 @@ final class SaveCheats {
     }
 
     /** Puts edited XML into the save, fixes all sizes and checksums, keeps the file size, and checks the result. */
-    private static byte[] build(byte[] save, String xml) throws Problem {
+    static byte[] build(byte[] save, String xml) throws Problem {
         int x = FIRST_XML;
         byte[] bytes = xml.getBytes(StandardCharsets.ISO_8859_1);
         long newEnd = (long) x + bytes.length;
@@ -490,7 +713,8 @@ final class SaveCheats {
         if (!t.find()) {
             throw new Problem("This version of the app doesn't recognise the car upgrades in this save.");
         }
-        String template = t.group(0);
+        // The first car's profile, without what that car has.
+        String template = withUpgrades(t.group(0), new int[UPGRADES.length]).replaceFirst("name=\"Price\" data=\"\\d+\"", "name=\"Price\" data=\"0\"");
         Set<String> haveUp = new HashSet<>();
         Matcher un = Pattern.compile("VehicleFileName\" data=\"([^\"]*)\"").matcher(xml.substring(upStart, upClose));
         while (un.find()) {

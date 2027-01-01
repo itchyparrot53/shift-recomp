@@ -25,6 +25,8 @@ final class Prefs {
     static final String FAST = "fast";
     static final String UPSCALE = "upscale";
     static final String VIVID = "vivid";
+    /** The world blurs past at speed, as on the console. */
+    static final String BLUR = "raceBlur";
     /** Of the launcher: the moving picture and the clicks. */
     static final String MOVING = "moving";
     static final String CLICKS = "clicks";
@@ -42,8 +44,9 @@ final class Prefs {
 
     /** How much is drawn smaller or less often to be faster (port/src/savings.h), from nothing to all of it. */
     static final String[] SAVINGS = {"Off", "Some", "More", "Most"};
-    static final String SAVINGS_HINT = "Some draws the mirrors, reflections and gauges less often, which you'll hardly notice. More also leaves out the "
-            + "blur at speed and softens the shadows. Most also makes the picture a little softer, if Detail is 1.";
+    static final String SAVINGS_HINT = "Some draws the mirrors, reflections and gauges less often, which you'll hardly notice. More also softens the "
+            + "shadows. Most also draws races in 540 lines instead of 720, which makes them softer, if Detail is 1.";
+    static final String BLUR_HINT = "The world blurs past as you go faster, as on the console. It runs a little faster without it.";
     private static final String SAVING = "extraSpeed";
 
     /** The choices for the most frames per second. The console ran the game at 30. */
@@ -56,6 +59,9 @@ final class Prefs {
             + "works with a Turnip driver, and the device may get warmer. Automatic uses it on the Adreno 6xx and 8xx.";
     private static final String MEMORY = "drawToMemory";
     private static final String SPEED = "speedResult";
+    /** Which presets these settings know, and the one from before 0.3.0 that the player has yet to be asked about. */
+    private static final String PRESETS = "presets";
+    private static final String PRESET_BEFORE = "presetBefore";
 
     private static final String BACKUP = "lastBackup";
     private static final String DISC = "disc";
@@ -69,10 +75,32 @@ final class Prefs {
         this.context = context;
         // The game's menu changes settings in the game's process. This mode, old but working, looks for that.
         store = context.getSharedPreferences("shift", Context.MODE_MULTI_PROCESS);
+        if (store.contains(PRESETS)) {
+            return;
+        }
+        if (store.getAll().isEmpty()) {
+            Quality.LOW.choose(this);
+            store.edit().putInt(PRESETS, 2).commit();
+            return;
+        }
         if (!store.contains(SAVING)) {
             // 0.1.0 had no Extra speed. Its players keep the quality they chose, with what belongs to it (see Quality).
             setSaving(detail() >= 4 ? 0 : detail() == 2 ? 1 : isOn(SMOOTH_EDGES) ? 2 : 3);
         }
+        // Until 0.3.0 the blur was part of Extra speed and the limit the player's own. Nobody's picture, speed or heat changes without a question.
+        Quality before = Quality.before(this);
+        store.edit().putInt(PRESETS, 2).putBoolean(BLUR, saving() < 2).putString(PRESET_BEFORE, before == null ? "" : before.name()).commit();
+    }
+
+    /** The preset from before 0.3.0 that the player has, once, if it has become another one. */
+    Quality takePresetBefore() {
+        String name = store.getString(PRESET_BEFORE, "");
+        if (name.isEmpty()) {
+            return null;
+        }
+        store.edit().remove(PRESET_BEFORE).commit();
+        Quality before = Quality.valueOf(name);
+        return before == Quality.current(this) ? null : before;
     }
 
     /** The checked disc image as a content URI or a path, or null. */
@@ -126,11 +154,19 @@ final class Prefs {
     }
 
     boolean isOn(String key) {
-        return store.getBoolean(key, key.equals(VIBRATION) || key.equals(SAVE_MEMORY) || key.equals(FAST) || key.equals(UPSCALE) || key.equals(MOVING) || key.equals(CLICKS));
+        return store.getBoolean(key, key.equals(VIBRATION) || key.equals(SAVE_MEMORY) || key.equals(FAST) || key.equals(UPSCALE) || key.equals(BLUR) || key.equals(MOVING) || key.equals(CLICKS));
     }
 
     void setOn(String key, boolean on) {
         store.edit().putBoolean(key, on).commit();
+    }
+
+    int number(String key, int fallback) {
+        return store.getInt(key, fallback);
+    }
+
+    void setNumber(String key, int value) {
+        store.edit().putInt(key, value).commit();
     }
 
     /** Percent, from 0 to 100. */
@@ -167,13 +203,16 @@ final class Prefs {
             list.add(new String[] {"SHIFT_REFLECTIONS", "2"});
             list.add(new String[] {"SHIFT_GAUGES", "2"});
         }
+        list.add(new String[] {"SHIFT_RACE_BLUR", isOn(BLUR) ? "1" : "0"});
+        // The console's are 1024. With 2048 the shadows fill whole areas, since the console's picture memory has no room for them.
         if (saving() >= 2) {
-            list.add(new String[] {"SHIFT_RACE_BLUR", "0"});
             list.add(new String[] {"SHIFT_SHADOW_SIZE", "512"});
+        } else if (saving() == 0 && detail() >= 4) {
+            list.add(new String[] {"SHIFT_SHADOW_SIZE", "1536"});
         }
         // Fewer lines than the console's only where nothing else asks for more, and only in the layout they were tested with.
         if (saving() >= 3 && detail() == 1 && isOn(FAST) && !isOn(SHARP)) {
-            list.add(new String[] {"SHIFT_SCENE_HEIGHT", "576"});
+            list.add(new String[] {"SHIFT_SCENE_HEIGHT", "540"});
         }
         return list;
     }
@@ -413,8 +452,33 @@ final class Prefs {
         return last;
     }
 
+    static SaveList saveList(Context context) {
+        return new SaveList(userFolder(context));
+    }
+
+    /** The files of the save being played. */
     static Saves saves(Context context) {
-        return new Saves(userFolder(context));
+        try {
+            SaveList list = saveList(context);
+            return list.files(list.playing());
+        } catch (IOException e) {
+            android.util.Log.w("shift", "the list of saves is not in order", e);
+            return new Saves(userFolder(context));
+        }
+    }
+
+    /** Whether the screen can show this many pictures a second, each for as long as the others. */
+    boolean canShowEvenly(int frames) {
+        android.view.Display screen = context.getSystemService(android.hardware.display.DisplayManager.class).getDisplay(android.view.Display.DEFAULT_DISPLAY);
+        if (screen != null) {
+            for (android.view.Display.Mode mode : screen.getSupportedModes()) {
+                float times = mode.getRefreshRate() / frames;
+                if (times > 0.95f && Math.abs(times - Math.round(times)) < 0.03f) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     static Played played(Context context) {
@@ -430,13 +494,17 @@ final class Prefs {
         return false;
     }
 
-    /** When the player last made a backup of the saves, or 0. */
-    long lastBackup() {
-        return store.getLong(BACKUP, 0);
+    /** When the player last made a backup of a save, or 0. */
+    long lastBackup(String save) {
+        return store.getLong(backupOf(save), 0);
     }
 
-    void setLastBackup(long time) {
-        store.edit().putLong(BACKUP, time).commit();
+    void setLastBackup(String save, long time) {
+        store.edit().putLong(backupOf(save), time).commit();
+    }
+
+    private static String backupOf(String save) {
+        return save.equals(SaveList.FIRST) ? BACKUP : BACKUP + " " + save;
     }
 
     /** There while a game runs, and left behind by one that did not end properly. */

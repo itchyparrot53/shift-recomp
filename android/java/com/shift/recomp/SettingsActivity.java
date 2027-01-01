@@ -51,7 +51,10 @@ public final class SettingsActivity extends Activity {
         addGroup("Picture");
         addNumbers("Frame rate limit", "The console ran the game at 30. Above that everything moves more smoothly, but the device gets warmer and the battery empties "
                 + "sooner. If the device can't keep up, the game runs as fast as it can.",
-                Prefs.LIMITS, prefs::limit, prefs::setLimit);
+                Prefs.LIMITS, prefs::limit, value -> {
+                    prefs.setLimit(value);
+                    showQuality.run();
+                });
         addNumbers("Detail", "Draws 1, 2 or 4 times as many pixels as the console. 2 and 4 look much better but run slower. After a change, the "
                 + "next start takes longer and the screen can stay black for a minute or two.", Prefs.DETAILS, prefs::detail, value -> {
                     prefs.setDetail(value);
@@ -61,6 +64,7 @@ public final class SettingsActivity extends Activity {
             prefs.setSaving(value);
             showQuality.run();
         });
+        addSwitch(Prefs.BLUR, "Blur at speed", Prefs.BLUR_HINT);
         addSwitch(Prefs.UPSCALE, "Cleaner edges", "Sharpens edges as the picture is enlarged, instead of just stretching it. Runs "
                 + "very slightly slower.");
         addSwitch(Prefs.VIVID, "Vivid colours", "A little more contrast and colour than on the console.");
@@ -127,7 +131,7 @@ public final class SettingsActivity extends Activity {
         page.addView(Ui.label(this, name), Ui.wide(this, 20));
     }
 
-    /** The ready made sets. Each changes some of the settings below it. */
+    /** The ready made sets. Each changes most of the settings of the picture below it. */
     private void addQuality() {
         LinearLayout row = Ui.row(this);
         Quality[] all = Quality.values();
@@ -140,7 +144,7 @@ public final class SettingsActivity extends Activity {
                 Ui.choose(buttons[i], all[i] == now);
             }
             Quality.Speed speed = prefs.speed();
-            about.setText((now == null ? "Your own mix of the settings below." : now.about) + "\n" + (speed == null
+            about.setText((now == null ? "Your own mix of the settings below." : now.about(prefs)) + "\n" + (speed == null
                     ? "To see how fast this device runs it, open the menu while you're on a track and choose Speed test."
                     : String.format(Locale.ROOT, "Last speed test: %s averaged %.0f frames per second.", speed.tested.title, speed.average)));
         };
@@ -198,26 +202,7 @@ public final class SettingsActivity extends Activity {
     private void addChoices(String name, String hint, String[] names, java.util.function.IntSupplier current, Choice choice) {
         page.addView(Ui.text(this, name, 16, Ui.WHITE), Ui.wide(this, 8));
         LinearLayout row = Ui.row(this);
-        Button[] buttons = new Button[names.length];
-        Runnable mark = () -> {
-            for (int i = 0; i < buttons.length; i++) {
-                boolean chosen = i == current.getAsInt();
-                buttons[i].setText((chosen ? "✓ " : "") + names[i]);
-                Ui.choose(buttons[i], chosen);
-            }
-        };
-        for (int i = 0; i < buttons.length; i++) {
-            int at = i;
-            buttons[i] = Ui.secondary(this, "", () -> {
-                choice.choose(at);
-                mark.run();
-            });
-            LinearLayout.LayoutParams part = new LinearLayout.LayoutParams(0, Ui.WRAP, 1);
-            part.setMarginStart(i == 0 ? 0 : Ui.dp(this, 8));
-            row.addView(buttons[i], part);
-        }
-        mark.run();
-        marks.add(mark);
+        marks.add(Ui.choices(this, row, names, current, choice::choose));
         page.addView(row, Ui.wide(this, 6));
         page.addView(Ui.text(this, hint, 13, Ui.QUIET), Ui.wide(this, 6));
     }

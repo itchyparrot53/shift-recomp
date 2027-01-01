@@ -36,9 +36,10 @@ Changes you make on the main screen take effect the next time you start the game
 
 | Setting | What it does |
 |---|---|
-| Quality | Low, Medium, High or Best. Sets the others for you, except the frame rate limit and colours. |
-| Frame rate limit | 20, 25, 30, 40 or 60. The console ran the game at 30, and that's what you start with. Above it everything moves more smoothly, but the device gets warmer and the battery runs down sooner. |
-| Extra speed | Some draws the mirrors, reflections and gauges less often, which you'll hardly notice. More also leaves out the blur at speed and softens the shadows. Most also makes the picture a little softer, if Detail is 1. Takes effect the next time you start the game. |
+| Quality | Cool, Low, Medium, High or Best. Sets the others for you, including the frame rate limit, but not the colours. |
+| Frame rate limit | 20, 25, 30, 40 or 60. The console ran the game at 30. You start with Low, which sets it to 60. Above 30 everything moves more smoothly, but the device gets warmer and the battery runs down sooner. |
+| Extra speed | Some draws the mirrors, reflections and gauges less often, which you'll hardly notice. More also softens the shadows. Most also makes the picture softer in races, if Detail is 1. Takes effect the next time you start the game. |
+| Blur at speed | The world blurs past as you go faster, as on the console. It runs a little faster without it. |
 | Detail | Draws 1, 2 or 4 times as many pixels as the console. 2 and 4 look much better but run slower. After a change, the next start takes a minute or two longer. |
 | Cleaner edges | Sharpens edges as the picture is enlarged, instead of just stretching it. It makes almost no difference to speed. |
 | Vivid colours | A little more contrast and colour than on the console. |
@@ -50,20 +51,23 @@ Changes you make on the main screen take effect the next time you start the game
 | Animated main screen | Smoke, lights and a little rain behind the menu. It stops when the game starts. |
 | Menu clicks | A quiet click as you move around the app. It's silent when your device is muted. |
 
-**Too hot?** Choose **Low** first, then set **Frame rate limit** to 25 or 20.
+**Too hot?** Choose **Cool**. If that isn't enough, set **Frame rate limit** to 25 or 20.
 
 ### Quality
 
 | Quality | Detail | Smooth edges | Extra speed | On an AYN Thor |
 |---|---|---|---|---|
-| Low | 1 | Off | Most | 60 frames per second, with the limit at 60 |
-| Medium | 1 | On | More | 30 in version 0.1.0 |
-| High | 2 | On | Some | About 27 in version 0.1.0 |
+| Cool | 1 | Off | Most | Not measured yet |
+| Low | 1 | Off | Most | 60 frames per second |
+| Medium | 1 | On | More | A steady 40 |
+| High | 2 | On | Some | 20 to 28 |
 | Best | 4 | On | Off | About 15 in version 0.1.0 |
 
-Version 0.1.0 never went above 30 and had no Extra speed. We haven't measured Medium, High and Best again since.
+Each quality also sets the frame rate limit: 60 for Low, 40 for Medium, and 30 for the others. Medium uses 30 on a screen that can't show 40 evenly.
 
-**Want 60?** Choose **Low**, then set **Frame rate limit** to 60. If your device can't hold it or gets too hot, try 40.
+We measured those in races on one device. A race with more cars, or a longer session, may be slower.
+
+**Updating from an older version?** Your settings stay as they are. If your quality has changed, the app asks once whether you want the new one.
 
 ### Speed test
 
@@ -71,7 +75,7 @@ Version 0.1.0 never went above 30 and had no Extra speed. We haven't measured Me
 2. Open the menu in the game and choose **Speed test**, then **Start**.
 3. Drive as you normally would for 25 seconds.
 
-It tells you how fast the game ran. Test the other qualities the same way to compare them.
+It tells you how fast the game ran. If another quality would suit your device better, it suggests that one. The suggestion is an estimate, based on what we measured on an AYN Thor.
 
 ## Graphics driver
 
@@ -91,7 +95,13 @@ Press **Cheats** on the main screen, or open the menu in the game, and switch on
 |---|---|---|
 | Unlimited money | Your cash is topped up to $99,999,999 every time the game starts | You keep whatever is left |
 | All car tiers | Tiers 1 to 5 | They stay in your save |
-| Every car | All 71 cars in the game, in My Cars, with 99 garage spaces and Tiers 1 to 5 | They stay in your save |
+| Every car | All 61 cars that My Cars can hold, with 99 garage spaces and Tiers 1 to 5 | They stay in your save |
+| Every upgrade | Every upgrade on every car you own. Cars you buy later get theirs the next time you start the game. Nine reward cars can't be upgraded | They stay in your save |
+| Driver level | Level 10, 20, 30, 40 or 50. It never lowers yours. Paint types, rims and vinyls unlock with your level, and 50 has them all | It stays in your save |
+| All career events | Every tier of the career, up to the World Tour, and Tiers 1 to 5 of the cars. Some events still open one after another | The events lock again, and the car tiers stay |
+| All badges | All 341, including the online ones. They're only for show | They stay in your save |
+
+**Want to keep your career as it is?** [Make a copy of it](#several-saves) first and use the cheats there. Each save has its own switches.
 
 The app copies your save each time it adds a cheat. **Undo the last cheat** puts that copy back, but you lose anything you've played since.
 
@@ -120,10 +130,20 @@ The game saves automatically to the app's own folder: `Android/data/com.shift.re
 
 Updating the app keeps your saves. **Uninstalling it deletes them.**
 
+### Several saves
+
+You can keep as many careers side by side as you like. Press **Saves** on the main screen to see them, with the level, cars and money in each. If the game is running, exit it first.
+
+- **Make a copy** of the one you're playing, to try cheats or anything else without risking it.
+- **Start a new career** from the beginning. Your other ones stay in the list.
+- **Choose a save** in the list to play, rename, back up or delete it. You can't delete the one you're playing.
+
+The game always saves to the one you're playing. Each save has its own cheats and its own undo.
+
 ### Back up and restore
 
 Press **Saves** on the main screen. If the game is running, exit it first.
 
-- **Back up now** saves your progress to one small file, wherever you choose. The app reads it back to check it.
-- **Restore a backup** checks the file, then replaces the saves on this device with it. It works on other devices too.
-- **Undo the last restore** puts back the saves you had before it, in case you change your mind.
+- **Back up now** saves your progress to one small file, wherever you choose. The app reads it back to check it. With several saves, you can back up one of them or all in one file.
+- **Restore a backup** checks the file first. Then you can add it to your list as a save of its own, or let it replace the one you're playing. A backup of all your saves is always added to the list. It works on other devices too.
+- **Undo the last restore** puts back the save that was replaced, in case you change your mind.

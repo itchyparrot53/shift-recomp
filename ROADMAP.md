@@ -11,31 +11,30 @@ On an AYN Thor, with the recommended graphics driver:
 | | Now | What we're aiming for |
 |---|---|---|
 | Quick race, Low | 60 frames per second | A steady 60 with a full field too |
-| Quick race, Medium | 30 or more. Not measured since the limit went up | 40, then 60 |
-| Quick race, High | 26 to 29 | A steady 30 |
-| Career race with a full field, High | 22 to 25 | A steady 30 |
+| Race, Medium | A steady 40 | A steady 40 with a full field too |
+| Race, High | 20 to 28 | A steady 30 |
 | Heat on Low | Graphics chip at 66 to 75 °C | Cooler at 30 frames per second |
 
 ## 1. Hold 60 frames per second everywhere
 
-The console ran the game at 30. Since 0.2.2 you can set the limit to 40 or 60. On a Thor, a quick race on Low with five opponents held 60 in our test. [ProjectShift](https://github.com/punitr2007/ProjectShift), a separate Android port of the same game, showed us that it can be done and what to change.
+The console ran the game at 30. Low now aims for 60 and Medium for 40, and on a Thor both held that in our races. [ProjectShift](https://github.com/punitr2007/ProjectShift), a separate Android port of the same game, showed us that it can be done and what to change.
 
 - **Measure a full field and other tracks.** At 60, the Thor's graphics chip is 99% busy, so a heavier race may drop below that.
-- **Measure Medium, High and Best again.** They can go past 30 now too, but we don't know how far.
+- **Measure Cool and Best.** We haven't yet, in this version.
 - **Play longer.** We've only measured a few minutes at 60.
 
 ## 2. Make High steady
 
-The upscaler from [Untamed Recompiled](https://github.com/itchyparrot53/untamed-recomp) is already in this game. **Cleaner edges** is on by default, and **Detail** can draw 2 or 4 times as many pixels as the console. High nearly holds 30, but a full field slows it down.
+High aims for 30, but makes 20 to 28 on a Thor. The upscaler from [Untamed Recompiled](https://github.com/itchyparrot53/untamed-recomp) is already in this game. **Cleaner edges** is on in every quality but Low, and **Detail** can draw 2 or 4 times as many pixels as the console.
 
+- **Use more of Extra speed.** High only uses a little of it. Using more may be enough.
 - **Fix the fast way of copying pictures.** Our other two games use it. Here it turns the sky and the lights white, so it's off. If we can fix that, High may get faster.
-- **A speed test that recommends a quality.** Untamed's already does. This one only tells you how fast the game ran.
 
 ## 3. Less heat
 
 - **Test the limits of 20 and 25 frames per second on the Thor.** They work on a PC, but we haven't measured how much cooler they keep the device.
 - **Measure a long session.** The longest we've measured was 9 minutes on Low, with the graphics chip at 66 °C.
-- **Extra speed at 30.** The setting that makes 60 possible also gives the graphics chip less to do at 30. We want to measure how much cooler that is.
+- **Measure Cool.** The new quality uses everything that makes 60 possible, but stays at 30. We want to know how much cooler that is.
 - **Temperature on the screen.** The frame rate counter could show the temperature and battery as well.
 - **A limit that looks after itself.** When the device gets hot, the app could lower the frame rate a little before Android slows everything down.
 

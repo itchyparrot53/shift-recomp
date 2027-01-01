@@ -45,7 +45,7 @@ public final class ScreensActivity extends Activity {
         if (getIntent().getBooleanExtra("menu", false)) {
             GameMenu menu = new GameMenu(this, () -> { });
             layer.addView(menu, Ui.MATCH, Ui.MATCH);
-            menu.open(new GameMenu.Page("Menu", this::rows));
+            menu.open(getIntent().getBooleanExtra("cheats", false) ? new GameMenu.Page("Cheats", () -> new Cheats(this).rows()) : new GameMenu.Page("Menu", this::rows));
         } else {
             TouchPad pad = new TouchPad(this, (buttons, left, right, leftX, leftY, rightX, rightY) -> { });
             layer.addView(pad, Ui.MATCH, Ui.MATCH);

@@ -96,6 +96,73 @@ final class CheatsTest {
         check("a money switch on top of the already edited save needs no change",
                 SaveCheats.applyPending(edited, true, true, false) == null);
 
+        // Driver level
+        check("the points of the levels are the game's", SaveCheats.pointsFor(1) == 0 && SaveCheats.pointsFor(10) == 22000 && SaveCheats.pointsFor(20) == 130000
+                && SaveCheats.pointsFor(21) == 142000 && SaveCheats.pointsFor(30) == 250000 && SaveCheats.pointsFor(49) == 478000
+                && SaveCheats.pointsFor(50) == 500000);
+        check("the test save is at level 1", SaveCheats.level(compact) == 1);
+        for (int level : SaveCheats.LEVELS) {
+            byte[] raised = put(compact, wish -> wish.level = level);
+            check("level " + level + " is reached, and nothing else changes", SaveCheats.good(raised) && raised.length == compact.length
+                    && SaveCheats.level(raised) == level && SaveCheats.money(raised) == SaveCheats.money(compact) && SaveCheats.cars(raised) == 2
+                    && SaveCheats.tiers(raised) == SaveCheats.tiers(compact));
+        }
+        byte[] top = put(compact, wish -> wish.level = 50);
+        check("a lower level never takes points away", put(top, wish -> wish.level = 10) == null && put(top, wish -> wish.level = 50) == null);
+        byte[] ten = put(compact, wish -> wish.level = 10);
+        check("from one level to a higher one", SaveCheats.level(put(ten, wish -> wish.level = 30)) == 30);
+        check("both kinds of points get half", text(top).contains("<prop name=\"Points\"><funcpropdata><data value=\"250000\" /><data value=\"250000\" />"));
+
+        // Money is only ever filled up.
+        byte[] rich = replace(compact, "name=\"Career Prize Money\" data=\"99969999\"", "name=\"Career Prize Money\" data=\"100054999\"");
+        check("unlimited money takes nothing from someone with more", SaveCheats.money(rich) == 100054999 && put(rich, wish -> wish.money = true) == null
+                && SaveCheats.money(put(rich, wish -> {
+                    wish.money = true;
+                    wish.level = 10;
+                })) == 100054999);
+
+        // Badges
+        check("there are 341 badges", SaveCheats.badgeCount() == 341);
+        check("the test save does not have them", !SaveCheats.hasBadges(compact));
+        byte[] badges = put(compact, wish -> wish.badges = true);
+        check("all badges, each once", SaveCheats.good(badges) && SaveCheats.hasBadges(badges) && count(text(badges), "<data value=\"Career_") == 125
+                && count(text(badges), "<data value=\"Track_") == 69 && count(text(badges), "<data value=\"Exec_") == 68
+                && count(text(badges), "<data value=\"Online_") == 79);
+        check("badges change nothing else", SaveCheats.level(badges) == 1 && SaveCheats.money(badges) == SaveCheats.money(compact));
+        check("a second time there is nothing to do", put(badges, wish -> wish.badges = true) == null);
+        byte[] some = replace(compact, "<prop name=\"Badges\"><funcpropdata /></prop>",
+                "<prop name=\"Badges\"><funcpropdata><data value=\"Exec_Difficulty_1\" /><data value=\"Something_New_1\" /></funcpropdata></prop>");
+        String more = text(put(some, wish -> wish.badges = true));
+        check("badges that were earned stay, once", count(more, "\"Exec_Difficulty_1\"") == 1 && count(more, "\"Something_New_1\"") == 1);
+
+        // Upgrades
+        byte[] upgraded = put(compact, wish -> wish.upgrades = true);
+        check("both cars get every upgrade", SaveCheats.good(upgraded) && count(text(upgraded), FULL) == 2);
+        check("a second time there is nothing to do for them", put(upgraded, wish -> wish.upgrades = true) == null);
+        byte[] fullGarage = put(compact, wish -> {
+            wish.cars = true;
+            wish.upgrades = true;
+        });
+        check("every car, with every upgrade but for the reward cars", SaveCheats.good(fullGarage) && SaveCheats.cars(fullGarage) == 71
+                && count(text(fullGarage), FULL) == 71 - SaveCheats.rewardCars());
+        String reward = text(fullGarage);
+        reward = reward.substring(reward.indexOf("name=\"VehicleFileName\" data=\"aston_martin_dbr9\""));
+        check("My Cars shows 61 of them, and both of the test save", SaveCheats.shownCars(fullGarage) == 61 && SaveCheats.mostShown() == 61 && SaveCheats.shownCars(compact) == 2);
+        check("a reward car stays as the game made it", reward.substring(0, reward.indexOf("</data>")).contains("name=\"Engine\" data=\"0\""));
+        check("upgrades for a car that came later", count(text(put(put(upgraded, wish -> wish.cars = true), wish -> wish.upgrades = true)), FULL)
+                == 71 - SaveCheats.rewardCars());
+        check("new cars don't inherit the upgrades of the first one", count(text(put(upgraded, wish -> wish.cars = true)), FULL) == 2);
+        byte[] whole = put(wide, wish -> {
+            wish.money = true;
+            wish.cars = true;
+            wish.level = 50;
+            wish.upgrades = true;
+            wish.badges = true;
+        });
+        check("everything at once on a played save", SaveCheats.good(whole) && whole.length == wide.length && SaveCheats.level(whole) == 50
+                && SaveCheats.cars(whole) == 71 && SaveCheats.tiers(whole) == 5 && SaveCheats.hasBadges(whole) && onlyZerosAfterProfile(whole));
+        Files.write(scratch.resolve("cheat-everything.sav"), whole);
+
         byte[] bad = compact.clone();
         bad[0x200] ^= 1;
         check("a changed byte is caught by the checksums", !SaveCheats.good(bad));
@@ -136,6 +203,29 @@ final class CheatsTest {
 
         System.out.println(failed == 0 ? "PASS" : failed + " FAILED");
         System.exit(failed == 0 ? 0 : 1);
+    }
+
+    private static final String FULL = "<prop name=\"Engine\" data=\"3\" /><prop name=\"DriveTrain\" data=\"3\" /><prop name=\"Turbo\" data=\"3\" />"
+            + "<prop name=\"Suspension\" data=\"3\" /><prop name=\"Brake\" data=\"3\" /><prop name=\"Tyre\" data=\"3\" /><prop name=\"Nitro\" data=\"2\" />"
+            + "<prop name=\"Body\" data=\"3\" /><prop name=\"Cockpit\" data=\"3\" /><prop name=\"WeightReduction\" data=\"3\" />"
+            + "<prop name=\"SpecialUpgradeBits\" data=\"2047\" />";
+
+    private static byte[] put(byte[] save, java.util.function.Consumer<SaveCheats.Wish> fill) throws Exception {
+        SaveCheats.Wish wish = new SaveCheats.Wish();
+        fill.accept(wish);
+        return SaveCheats.applyPending(save, wish);
+    }
+
+    private static String text(byte[] save) {
+        return new String(save, 0xAC, SaveCheats.profileLength(save), StandardCharsets.ISO_8859_1);
+    }
+
+    /** The save with one piece of its text changed, as the game could have written it. */
+    private static byte[] replace(byte[] save, String from, String to) throws Exception {
+        if (count(text(save), from) != 1) {
+            throw new IllegalArgumentException(from + " is not there once");
+        }
+        return SaveCheats.build(save, text(save).replace(from, to));
     }
 
     private static int count(String text, String piece) {

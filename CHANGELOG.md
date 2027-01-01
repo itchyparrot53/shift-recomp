@@ -1,5 +1,20 @@
 # Changes
 
+## 0.3.0
+
+Several saves, more cheats, and quality settings that set the frame rate too. Your device builds the game again once after this update, which takes about 5 minutes on an AYN Thor. Your saves and settings stay.
+
+- **Keep several saves.** Make a copy of your career to play around in, or start a new one. Choose which one to play, and rename, back up or delete the others. Each save has its own cheats, so a copy can have everything while your real career stays clean. Old backups still work
+- **New cheats:** every upgrade on every car you own, a driver level of up to 50, all career events and all badges. Level 50 unlocks every paint type, rim and vinyl
+- **Quality now sets the frame rate limit too.** On an AYN Thor, Low held 60 and Medium a steady 40 in our races. High made 20 to 28. If you update, the app asks once before it changes anything
+- **Cool is new.** It stays at 30 with everything set for speed, for less heat and a longer battery life. We haven't measured how much it helps yet
+- **The speed test suggests a better quality** for your device
+- A new setting, Blur at speed. It used to be part of Extra speed
+- If you're new, you start with Low, which now aims for 60. Choose Cool if your device gets too hot
+- Fixed: Unlimited money took money away if you had more than $99,999,999
+- Fixed a crash that could happen in the car lot, when you pressed A on the empty space in My Cars. It hasn't come back in our tests. If it does for you, send us a support pack
+- Every car gives you the 61 cars that My Cars can hold. We used to say 71, but ten of them are race cars that the game never shows there
+
 ## 0.2.3
 
 A bug fix for 0.2.2. Your device builds the game again once after this update, which takes about 5 minutes on an AYN Thor. Your saves stay.

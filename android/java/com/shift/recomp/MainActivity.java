@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.SystemClock;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -17,6 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.io.IOException;
 import java.time.ZoneId;
 import java.util.Locale;
 
@@ -37,6 +39,8 @@ public final class MainActivity extends Activity {
     private Button update;
     private Button cheats;
     private Button saves;
+    private SaveList.Save save;
+    private boolean severalSaves;
     private boolean isDiscLost;
     private boolean isBuilt;
 
@@ -108,7 +112,7 @@ public final class MainActivity extends Activity {
                         + "game, Back or Select and Start together opens the menu.",
                 () -> startActivity(new Intent(this, SetupActivity.class).putExtra(SetupActivity.CONTROLS, true)));
         saves = addEntry(column, "Saves", "", () -> open(SavesActivity.class));
-        cheats = addEntry(column, "Cheats", "Every car, unlimited money and all car tiers.",
+        cheats = addEntry(column, "Cheats", "Money, cars, upgrades, driver level, career events and badges.",
                 () -> open(CheatsActivity.class));
         return column;
     }
@@ -196,6 +200,7 @@ public final class MainActivity extends Activity {
         refresh();
         considerLastRun();
         restartGame();
+        tellPresets();
         showUpdate();
         Updates.lookNowAndThen(this, prefs, this::showUpdate);
     }
@@ -244,6 +249,7 @@ public final class MainActivity extends Activity {
         isDiscLost = ready && !prefs.canOpenDisc();
         isBuilt = GameBuild.library(this) != null;
         String name = prefs.discName();
+        findSave();
         if (!hasGraphics()) {
             play.setText("NOT SUPPORTED");
             play.setEnabled(false);
@@ -278,25 +284,40 @@ public final class MainActivity extends Activity {
         moveBackdrop();
     }
 
+    /** Which of the saves is being played, for when there are several. */
+    private void findSave() {
+        save = null;
+        severalSaves = false;
+        try {
+            SaveList list = Prefs.saveList(this);
+            save = list.playing();
+            severalSaves = list.list().size() > 1;
+        } catch (IOException e) {
+            Log.w("shift", "the list of saves is not in order", e);
+        }
+    }
+
     private String tellPlayed(String name) {
+        String from = (severalSaves ? "Save: " + save.name + ". " : "") + "Playing from " + name + ".";
         Played played = Prefs.played(this);
         if (!played.isKnown() || Prefs.isGameRunning(this)) {
-            return "Ready. Playing from " + name + ".";
+            return "Ready. " + from;
         }
         return "Last played " + played.when(System.currentTimeMillis(), ZoneId.systemDefault()) + ", " + played.length() + " in total.\n"
-                + (played.isEnded() ? "Playing from " + name + "." : "The game closed unexpectedly last time. See Game logs.");
+                + (played.isEnded() ? from : "The game closed unexpectedly last time. See Game logs.");
     }
 
     private String tellSaves() {
         long now = System.currentTimeMillis();
         long saved = Prefs.saves(this).lastSaved();
         if (saved == 0) {
-            return "The game saves automatically. There's no save yet. Press to restore one from a backup.";
+            return severalSaves ? "You're playing " + save.name + ", which has no save yet. Press to choose another one."
+                    : "The game saves automatically. There's no save yet. Press to restore one from a backup.";
         }
-        long backup = prefs.lastBackup();
-        return "Last saved " + Played.day(saved, now, ZoneId.systemDefault()) + ". " + (backup == 0 ? "There's no backup yet, and uninstalling the "
+        long backup = prefs.lastBackup(save == null ? SaveList.FIRST : save.id);
+        return (severalSaves ? "You're playing " + save.name + ". " : "") + "Last saved " + Played.day(saved, now, ZoneId.systemDefault()) + ". " + (backup == 0 ? "There's no backup yet, and uninstalling the "
                 + "app would delete your career. Press to make one."
-                : "Last backup " + Played.day(backup, now, ZoneId.systemDefault()) + (backup < saved ? ", so your save is newer." : ".") + " Press to back up or restore.");
+                : "Last backup " + Played.day(backup, now, ZoneId.systemDefault()) + (backup < saved ? ", so your save is newer." : ".") + " Press for copies, new careers and backups.");
     }
 
     private boolean hasGraphics() {
@@ -324,10 +345,23 @@ public final class MainActivity extends Activity {
         backdrop.brake();
         new Thread(() -> {
             long begun = SystemClock.uptimeMillis();
-            String problem = Prefs.isGameRunning(this) ? null : Cheats.prepare(this, prefs);
+            String problem = null;
+            if (!Prefs.isGameRunning(this)) {
+                try {
+                    // The game must not find half of one save and half of another.
+                    Prefs.saveList(this).recover();
+                    problem = new Cheats(this).prepare();
+                } catch (IOException e) {
+                    Log.w("shift", "the saves could not be put in order", e);
+                    runOnUiThread(() -> Ui.ask(this, "The game wasn't started", "Choosing another save was interrupted, and the app couldn't finish it. Both saves "
+                            + "are still there. Check that there's enough free storage, restart your device and try again.", new Ui.Answer("Close", null)));
+                    return;
+                }
+            }
+            String told = problem;
             runOnUiThread(() -> {
-                if (problem != null) {
-                    Toast.makeText(this, problem, Toast.LENGTH_LONG).show();
+                if (told != null) {
+                    Toast.makeText(this, told, Toast.LENGTH_LONG).show();
                 }
                 play.postDelayed(() -> startActivity(new Intent(this, GameActivity.class)), Math.max(0, 320 - (SystemClock.uptimeMillis() - begun)));
             });
@@ -357,6 +391,22 @@ public final class MainActivity extends Activity {
                 : "We haven't tried this game on your device's graphics chip, the Adreno " + Drivers.chip(this) + ", yet. This free driver, "
                         + "downloaded from its maker, worked best on chips like it in another game. You can switch back under Settings.")
                 + " Only this app uses it, and nothing else on your device changes.", take, new Ui.Answer("Play without it", this::startGame), new Ui.Answer("Cancel", null));
+    }
+
+    /** Once, for those whose preset became another one with 0.3.0. Nothing changes without a yes. */
+    private void tellPresets() {
+        if (!prefs.isReady() || Prefs.restartMark(this).exists() || Prefs.isGameRunning(this)) {
+            return;
+        }
+        Quality before = prefs.takePresetBefore();
+        if (before == null) {
+            return;
+        }
+        Quality now = Quality.current(prefs);
+        Ui.ask(this, "The presets have changed", "They set the frame rate too now. Your settings are as they were"
+                        + (now == null ? "" : ", but they're called " + now.title + " now") + ". This is the new " + before.title + ":\n" + before.about(prefs),
+                new Ui.Answer("Keep my settings", null),
+                new Ui.Answer("Use the new " + before.title, () -> before.choose(prefs)));
     }
 
     /** Says so when the game went away without being asked to. */
