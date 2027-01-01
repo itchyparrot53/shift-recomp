@@ -1,5 +1,13 @@
 # Changes
 
+## 0.4.0
+
+A wider view on long screens. Your device builds the game again once after this update, which takes about 5 minutes on an AYN Thor. Your saves and settings stay.
+
+- **A new setting, Widescreen.** If your screen is longer than 16:9, as on most phones, the game now fills it and shows more of the track at the sides. Nothing in a race is stretched. The app finds out the shape of your screen by itself. To get the old picture back, switch Widescreen off in Settings
+- **Widescreen is new, and we haven't tried it on a real phone yet.** The pictures behind some menus and loading screens are stretched. If anything else looks wrong, please send us a screenshot
+- On a 16:9 screen, such as the AYN Thor's, the picture stays as it was. The game ran just as fast as 0.3.0 in our tests
+
 ## 0.3.0
 
 Several saves, more cheats, and quality settings that set the frame rate too. Your device builds the game again once after this update, which takes about 5 minutes on an AYN Thor. Your saves and settings stay.

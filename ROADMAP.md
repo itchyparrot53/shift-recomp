@@ -44,6 +44,7 @@ High aims for 30, but makes 20 to 28 on a Thor. The upscaler from [Untamed Recom
 
 ## 5. More to do in the game
 
+- **Finish Widescreen.** The pictures behind some menus and loading screens are still stretched on a long screen.
 - **Use the Thor's second screen.** The menu, the frame rate and the temperature could go there, so they don't cover the game. We haven't started on this.
 - **Tilt to steer,** for playing without a controller.
 - **Swap textures.** The app can only use the game's own at the moment. The engine needs a way to change them first.
@@ -52,6 +53,7 @@ High aims for 30, but makes 20 to 28 on a Thor. The upscaler from [Untamed Recom
 
 Nobody has played these on a device yet, as far as we know. If you do, [tell us how it went](../../issues/new/choose).
 
+- **Widescreen on a real phone** with a screen longer than 16:9. We'd love a screenshot
 - A whole career
 - An hour without a break
 - Every track

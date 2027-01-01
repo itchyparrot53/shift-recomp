@@ -4,6 +4,7 @@
 // scripts/pe_find_table.py). Off unless SHIFT_SCENE_MSAA is 0 or 2.
 
 #include <algorithm>
+#include <bit>
 #include <cstdlib>
 #include <vector>
 
@@ -45,6 +46,12 @@ u32 PatchLayout(int samples) {
   return strip_count;
 }
 
+// How wide the picture is for its height, 0 for the game's own. SHIFT_SHAPE has it in thousandths.
+float PictureShape() {
+  const int wanted = EnvNumber("SHIFT_SHAPE", 0);
+  return wanted > 1778 ? std::min(wanted, 3556) / 1000.0f : 0;
+}
+
 }  // namespace
 
 // sub_8264C858 in the original program: chooses the screen layout. The match is 842 words and scored 0.86.
@@ -59,5 +66,13 @@ REX_HOOK_RAW(sub_8265C690) {
       done = true;
     }
   }
+  const u32 display = ctx.r3.u32;
   __imp__sub_8265C690(ctx, base);
+  // The game knows 4:3 and 16:9 and keeps one of them here. All that depends on it asks sub_82656CD8: how far the cameras see
+  // to the sides, and the shape of gauges, texts and films. So with a wider one it shows more at the sides, nothing stretched.
+  constexpr u32 kShape = 776;
+  if (const float shape = PictureShape(); shape != 0 && display != 0) {
+    REXLOG_INFO("app: the picture is {:.3f} times as wide as high, the game said {:.3f}", shape, std::bit_cast<float>(REX_LOAD_U32(display + kShape)));
+    REX_STORE_U32(display + kShape, std::bit_cast<u32>(shape));
+  }
 }

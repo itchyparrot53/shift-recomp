@@ -3,6 +3,8 @@
 #include <string>
 #include <string_view>
 
+// SHIFT_SHAPE (scene_layout.cpp) makes the view wider for long screens; the engine needs --gpu.xenos.present_aspect with it.
+//
 // Parts of the picture that the game may draw smaller or less often, for phones. All are off unless a variable or
 // ChangeSetting() asks for them. Each has a variable for the start; those marked "live" can also change in a race.
 //   SHIFT_MIRRORS=N       live, "game.mirrors": draw the mirrors every Nth frame, 0 never. The game's own is 1.

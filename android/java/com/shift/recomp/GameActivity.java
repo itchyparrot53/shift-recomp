@@ -564,6 +564,7 @@ public final class GameActivity extends ReXActivity {
         rows.add(numbers("Detail", "Draws 1, 2 or 4 times as many pixels as the console. 2 and 4 look much better but run slower." + later,
                 Prefs.DETAILS, prefs::detail, prefs::setDetail));
         rows.add(GameMenu.Row.values("Extra speed", Prefs.SAVINGS_HINT + later, Prefs.SAVINGS, prefs::saving, prefs::setSaving));
+        rows.add(toggle(Prefs.WIDE, "Widescreen", prefs.wideHint() + later, () -> { }));
         rows.add(toggle(Prefs.SMOOTH_EDGES, "Smooth edges", "Softens jagged lines. Runs slightly slower." + later, () -> { }));
         List<Drivers.Driver> drivers = Drivers.installed(this);
         if (!drivers.isEmpty()) {

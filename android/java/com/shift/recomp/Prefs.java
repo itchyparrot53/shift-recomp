@@ -25,6 +25,7 @@ final class Prefs {
     static final String FAST = "fast";
     static final String UPSCALE = "upscale";
     static final String VIVID = "vivid";
+    static final String WIDE = "widescreen";
     /** The world blurs past at speed, as on the console. */
     static final String BLUR = "raceBlur";
     /** Of the launcher: the moving picture and the clicks. */
@@ -154,7 +155,7 @@ final class Prefs {
     }
 
     boolean isOn(String key) {
-        return store.getBoolean(key, key.equals(VIBRATION) || key.equals(SAVE_MEMORY) || key.equals(FAST) || key.equals(UPSCALE) || key.equals(BLUR) || key.equals(MOVING) || key.equals(CLICKS));
+        return store.getBoolean(key, key.equals(VIBRATION) || key.equals(SAVE_MEMORY) || key.equals(FAST) || key.equals(UPSCALE) || key.equals(WIDE) || key.equals(BLUR) || key.equals(MOVING) || key.equals(CLICKS));
     }
 
     void setOn(String key, boolean on) {
@@ -214,7 +215,24 @@ final class Prefs {
         if (saving() >= 3 && detail() == 1 && isOn(FAST) && !isOn(SHARP)) {
             list.add(new String[] {"SHIFT_SCENE_HEIGHT", "540"});
         }
+        list.add(new String[] {"SHIFT_SHAPE", String.valueOf(isWide() ? screen().shape() : 0)});
         return list;
+    }
+
+    /** The shape of this device's whole screen. */
+    Wide screen() {
+        android.graphics.Rect all = context.getSystemService(android.view.WindowManager.class).getMaximumWindowMetrics().getBounds();
+        return new Wide(all.width(), all.height());
+    }
+
+    /** What the setting for a wider view says. On a 16:9 screen it has nothing to do, and a player may wonder why. */
+    String wideHint() {
+        return screen().isLonger() ? "Fills this screen and shows more of the track at the sides. Nothing in a race is stretched."
+                : "For screens longer than 16:9. This one isn't, so it changes nothing here.";
+    }
+
+    boolean isWide() {
+        return isOn(WIDE) && screen().isLonger();
     }
 
     /** The id of the graphics driver, empty for the phone's own. */
@@ -292,7 +310,7 @@ final class Prefs {
 
     /** Those that the game's menu offers and that wait for the next start, in one text to compare. */
     String fixed() {
-        return detail() + " " + saving() + " " + isOn(SMOOTH_EDGES) + " " + isOn(FAST) + " " + isOn(SHARP) + " " + driver() + " " + drawsToMemory();
+        return detail() + " " + saving() + " " + isOn(SMOOTH_EDGES) + " " + isOn(WIDE) + " " + isOn(FAST) + " " + isOn(SHARP) + " " + driver() + " " + drawsToMemory();
     }
 
     /** The settings as options of the game program. */
@@ -335,6 +353,9 @@ final class Prefs {
             // Render targets are not copied for a pass that draws over them, nor is the state of memory pages cleared for each frame.
             list.add("--gpu.xenos.skip_transfers=2");
             list.add("--gpu.xenos.clear_memory_page_state=false");
+        }
+        if (isWide()) {
+            list.add("--gpu.xenos.present_aspect=" + screen().ratio());
         }
         // Sharpening on top made every picture score worse (scripts/score.py).
         list.add("--gpu.xenos.present_sharpness=0");

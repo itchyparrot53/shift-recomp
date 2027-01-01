@@ -41,6 +41,7 @@ Changes you make on the main screen take effect the next time you start the game
 | Extra speed | Some draws the mirrors, reflections and gauges less often, which you'll hardly notice. More also softens the shadows. Most also makes the picture softer in races, if Detail is 1. Takes effect the next time you start the game. |
 | Blur at speed | The world blurs past as you go faster, as on the console. It runs a little faster without it. |
 | Detail | Draws 1, 2 or 4 times as many pixels as the console. 2 and 4 look much better but run slower. After a change, the next start takes a minute or two longer. |
+| Widescreen | For screens longer than 16:9. [More about it](#widescreen) |
 | Cleaner edges | Sharpens edges as the picture is enlarged, instead of just stretching it. It makes almost no difference to speed. |
 | Vivid colours | A little more contrast and colour than on the console. |
 | Smooth edges | Softens jagged lines. Runs slightly slower. |
@@ -68,6 +69,16 @@ Each quality also sets the frame rate limit: 60 for Low, 40 for Medium, and 30 f
 We measured those in races on one device. A race with more cars, or a longer session, may be slower.
 
 **Updating from an older version?** Your settings stay as they are. If your quality has changed, the app asks once whether you want the new one.
+
+### Widescreen
+
+The game was made for 16:9 televisions. If your device has a longer screen, as most phones do, **Widescreen** fills it and shows more of the track at the sides. Nothing in a race is stretched, and you see as much above and below as before.
+
+The app finds out the shape of your screen by itself, and the setting is on from the start. On a 16:9 screen, such as the AYN Thor's, it changes nothing. If you'd rather have the original picture with bars at the sides, switch it off. It takes effect the next time you start the game.
+
+The pictures behind some menus and loading screens are stretched.
+
+**This is new.** We've tried it on a PC and on a Thor that was told it had a longer screen, but not on a real phone. If something looks wrong on yours, [tell us](https://discord.gg/64KWWEbAGR), with a screenshot if you can.
 
 ### Speed test
 

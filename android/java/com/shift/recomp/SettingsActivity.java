@@ -65,6 +65,7 @@ public final class SettingsActivity extends Activity {
             showQuality.run();
         });
         addSwitch(Prefs.BLUR, "Blur at speed", Prefs.BLUR_HINT);
+        addSwitch(Prefs.WIDE, "Widescreen", prefs.wideHint());
         addSwitch(Prefs.UPSCALE, "Cleaner edges", "Sharpens edges as the picture is enlarged, instead of just stretching it. Runs "
                 + "very slightly slower.");
         addSwitch(Prefs.VIVID, "Vivid colours", "A little more contrast and colour than on the console.");

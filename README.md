@@ -119,6 +119,9 @@ your own research into what works best on your device, and
   game suggests the right one for your device.
 - **Past 30 frames per second.** The console stopped at 30. Here Low aims
   for 60 and Medium for 40. Cool stays at 30 to save the battery.
+- **A wider view on long screens.** If your screen is longer than 16:9, you see more of
+  the track at the sides, and nothing in a race is stretched. It's new, and we haven't
+  tried it on a real phone yet.
 - **The right driver.** The app recommends one for this game, and you get it with one
   press.
 - **A menu over the game.** Change the picture, sound, controls and cheats while
@@ -189,6 +192,7 @@ well. **Not tested on a device yet:** a long career, long sessions and backups.
 | **Extra speed** | Off, Some, More or Most. Leaves out more and more small things to run faster. |
 | **Blur at speed** | The world blurs past as you go faster, as on the console. |
 | **Detail** | 1, 2 or 4 times as many pixels as the console. |
+| **Widescreen** | Fills a screen longer than 16:9 and shows more of the track at the sides. |
 | **Cleaner edges** | Sharpens edges as the picture is enlarged. It makes almost no difference to speed. |
 | **Vivid colours** | A little more contrast and colour than on the console. |
 | **Graphics driver** | The built-in one, one you download in the app, or one from a file. The best one for this game is marked. |
